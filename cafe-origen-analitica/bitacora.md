@@ -419,3 +419,30 @@ Dejo **`totalCiudadUnaPasada`** como versión oficial:
   datos pequeños. La versión de una pasada es igual de corta (7 líneas) y sigue siendo fácil de seguir.
 - Como la legibilidad apenas se pierde y los recursos mejoran mucho, gana la de una pasada. La versión en cadena se queda
   en el código como referencia para comparar.
+
+---
+
+## 10. Analítica v0.2: el informe de rendimiento (MiniReto 8)
+
+### Qué se hizo
+- `RENDIMIENTO.md` clasifica **todas** las funciones del motor en tiempo y en espacio, con su justificación basada en el
+  código y las mediciones del MiniReto 5 a 7 (`src/rendimiento.js` mide el tiempo de cada una con 10.000 ventas).
+- Incluye la **proyección** a 1.000.000 de ventas, el orden de **riesgos** con su criterio y el **plan de optimización**
+  de la función de mayor riesgo, sin implementarlo.
+- El mayor riesgo es `clientesRecurrentes` (O(n²)): el trabajo repetido es volver a buscar a cada cliente en todas las
+  ventas siguientes; lo que se puede guardar es un `Set` o un `Map` con los clientes ya vistos.
+
+### Resumen del día 2 (predicciones vs. realidad)
+| Reto | Predicción | Resultado |
+| :--- | :--- | :--- |
+| 5 | Las tres funciones de negocio hacen n, 2n y 2n operaciones; `primeraVenta` 1. | Exacto; al multiplicar n por 10 el trabajo se multiplicó por 10. |
+| 6 | Al duplicar n el tiempo se multiplica por 4. | La tendencia fue cuadrática (x2,7 a x5,5 por el ruido del JIT). 100.000 ventas tardaron 95,6 s, más que mi estimación de 66 s por el costo de `includes`. |
+| 7 | La cadena es O(n) igual que la de una pasada, pero con más memoria. | Cierto: misma clase, O(n) vs. O(1) de memoria; la de una pasada fue ~5 veces más rápida. |
+
+### Revisión de un compañero (PENDIENTE)
+Las instrucciones piden que un compañero revise el informe y que yo responda al menos una de sus observaciones.
+Esa revisión todavía no existe, así que esta sección queda vacía a propósito en lugar de inventar una:
+
+| Observación del compañero | Mi respuesta |
+| :--- | :--- |
+| _(pendiente: pedir la revisión de `RENDIMIENTO.md`)_ | _(pendiente)_ |
