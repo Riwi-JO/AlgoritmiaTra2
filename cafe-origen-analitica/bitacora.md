@@ -228,3 +228,59 @@ daba NaN cuando filtraba un día sin ventas". Ninguno de los dos aparece en mi v
 - `datos.js` había sido "limpiado" y tenía valores distintos a la muestra (el ID 3 con cantidad 2 y los nombres
   de producto sin el espacio del gramaje). Se dejó igual a la muestra del enunciado; por eso el total correcto
   es $ 985.000 y no $ 1.080.000.
+
+---
+
+# DÍA 2 - Análisis de algoritmos (Big O)
+
+## 7. ¿Cuánto cuesta cada reporte? (MiniReto 5)
+
+### Cómo cuento las operaciones
+Cada función instrumentada (`src/instrumentadas.js`) recibe un objeto `contador` y suma 1 cada vez que
+**visita un elemento** y 1 cada vez que hace una **comparación**. El contador se pasa por referencia, así que
+la función lo modifica y `src/medir.js` lo lee al terminar.
+
+| Función | Qué cuenta por cada venta | Operaciones esperadas con n ventas |
+| :--- | :--- | :---: |
+| `totalVendidoI` | 1 visita | `n` |
+| `ventaMayorI` | 1 visita + 1 comparación (`valor > mayor`) | `2n` |
+| `totalPorCiudadI` | 1 visita + 1 comparación (¿existe ya la ciudad?) | `2n` |
+| `primeraVenta` | 1 acceso por índice, sin recorrer | `1` |
+
+### Predicción (escrita ANTES de medir)
+> Si n se multiplica por 10, el trabajo de `totalVendido`, `ventaMayor` y `totalPorCiudad` también se multiplica
+> por 10, porque las tres tienen un único ciclo que pasa una vez por cada venta (solo cambia la constante: n o 2n).
+> Predigo operaciones de `n`, `2n` y `2n`. `primeraVenta` no debería crecer: siempre 1 operación.
+
+### Resultado medido (`node src/medir.js`)
+
+| n | totalVendido | ventaMayor | totalPorCiudad | primeraVenta |
+| ---: | ---: | ---: | ---: | ---: |
+| 100     | 100     | 200     | 200     | 1 |
+| 1.000   | 1.000   | 2.000   | 2.000   | 1 |
+| 10.000  | 10.000  | 20.000  | 20.000  | 1 |
+| 100.000 | 100.000 | 200.000 | 200.000 | 1 |
+
+Cada vez que n se multiplica por 10, las tres funciones lineales hacen exactamente x10 operaciones y
+`primeraVenta` se queda en x1.
+
+### Predicción vs. realidad
+| Función | Predije | Medí | ¿Coincide? |
+| :--- | :--- | :--- | :---: |
+| `totalVendido` | `n` | `n` | sí |
+| `ventaMayor` | `2n` | `2n` | sí |
+| `totalPorCiudad` | `2n` | `2n` | sí |
+| `primeraVenta` | `1` | `1` | sí |
+
+### Clasificación Big O (justificada con el código y con los números)
+
+| Función | Big O | Justificación en el código | Justificación en los números |
+| :--- | :---: | :--- | :--- |
+| `totalVendido` | O(n) | Un solo `for...of`; dentro solo hay una suma. | n -> 10n da x10 operaciones. |
+| `ventaMayor` | O(n) | Un solo `for...of` con una comparación por vuelta: `2n`, y la constante 2 se descarta. | Siempre x10 aunque tenga el doble de operaciones que `totalVendido`. |
+| `totalPorCiudad` | O(n) | Un solo `for...of`; buscar la clave en el diccionario cuesta O(1). | x10 por cada x10 de n. |
+| `primeraVenta` | O(1) | No tiene ciclo: accede directo a `ventas[0]`. | 1 operación con 100 ventas y con 100.000. |
+
+**Conclusión del MiniReto 5:** ninguna de las tres funciones de negocio se rompe con 100.000 ventas, porque el
+trabajo crece al mismo ritmo que los datos. Sirven de línea base para encontrar la función que sí crece más
+rápido (MiniReto 6).
