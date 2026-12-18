@@ -123,6 +123,29 @@ function clientesRecurrentes(ventas) {
     return recurrentes;
 }
 
+// -------------------------------- Cadena de métodos vs. un solo recorrido (MiniReto 7)
+
+// Versión en cadena: se lee muy bien, pero hace 4 recorridos y crea 3 arreglos nuevos.
+function totalCiudadCadena(ventas, ciudad) {
+    return ventas
+        .map((i) => ({ ciudad: i.ciudad.toLowerCase().trim(), valor: valorVenta(i) })) // recorrido 1 -> arreglo 1
+        .filter((i) => i.ciudad === ciudad.toLowerCase().trim())                     // recorrido 2 -> arreglo 2
+        .map((i) => i.valor)                                                         // recorrido 3 -> arreglo 3
+        .reduce((suma, valor) => suma + valor, 0);                                   // recorrido 4
+}
+
+// Versión de una pasada: 1 recorrido y ningún arreglo intermedio.
+function totalCiudadUnaPasada(ventas, ciudad) {
+    const buscada = ciudad.toLowerCase().trim();
+    let total = 0;
+    for (const i of ventas) {
+        if (i.ciudad.toLowerCase().trim() === buscada) {
+            total += valorVenta(i);
+        }
+    }
+    return total;
+}
+
 module.exports = {
     valorVenta,
     valorVentas,
@@ -137,5 +160,7 @@ module.exports = {
     ventasPorCiudad,
     ventasPorCiudadM,
     ventasDelDia,
-    clientesRecurrentes
+    clientesRecurrentes,
+    totalCiudadCadena,
+    totalCiudadUnaPasada
 };

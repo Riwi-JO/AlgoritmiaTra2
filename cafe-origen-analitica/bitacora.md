@@ -352,3 +352,70 @@ si un cliente ya había comprado. Con 12 ventas son unas pocas comparaciones, pe
 millones, y tardó un minuto y medio. Con un millón serían horas. Cuando las ventas se duplican, el tiempo no se duplica:
 se cuadruplica. La solución es **anotar a cada cliente la primera vez que aparece** para no tener que volver a buscarlo;
 eso se hará en el MiniReto 9.
+
+---
+
+## 9. Tiempo, memoria y cadenas de métodos (MiniReto 7)
+
+### Las dos versiones de `totalCiudad`
+- `totalCiudadCadena(ventas, ciudad)`: `map` (normaliza la ciudad y calcula el valor) -> `filter` (deja la ciudad) ->
+  `map` (se queda con el valor) -> `reduce` (suma).
+- `totalCiudadUnaPasada(ventas, ciudad)`: un solo `for...of` con una condición y un acumulador.
+
+`node src/probarCadena.js` comprueba que **ambas devuelven exactamente el mismo valor** con los datos del Día 1
+(Medellín = 356.000, incluida la venta escrita `"medellín"`) y con 10.000 ventas generadas, en las seis ciudades.
+
+### Recorridos, arreglos nuevos y Big O
+
+| | Recorridos completos | Arreglos nuevos | Tiempo | Espacio |
+| :--- | :---: | :---: | :---: | :---: |
+| `totalCiudadCadena` | 4 (map, filter, map, reduce); el `filter` ya trabaja con todo el arreglo del primer `map` | 3 de hasta n elementos | O(4n) = **O(n)** | **O(n)** |
+| `totalCiudadUnaPasada` | 1 | 0 | O(n) | **O(1)** |
+
+### ¿Por qué las dos son O(n) en tiempo aunque una recorra cuatro veces?
+Big O describe **cómo crece** el trabajo, no cuántas operaciones exactas hace. Las reglas de simplificación dicen que se
+eliminan las constantes multiplicativas: `O(4n) = O(n)`. Si n se duplica, las dos versiones tardan el doble; la cadena tiene
+una constante 4 veces mayor, pero la forma de la curva es la misma (una recta). La constante sí se nota en el reloj
+(abajo), pero no cambia la clasificación.
+
+### Tiempo medido con 10.000 ventas (promedio de 20 repeticiones)
+| Versión | Tiempo |
+| :--- | ---: |
+| `totalCiudadCadena` | 5,07 ms |
+| `totalCiudadUnaPasada` | 0,90 ms |
+
+Misma clase, pero la de una pasada fue unas 5-6 veces más rápida en este equipo (el valor exacto cambia en cada ejecución).
+
+### Complejidad espacial de todas las funciones del motor
+
+Letras: n = número de ventas, c = ciudades distintas, p = productos distintos, r = clientes recurrentes (r ≤ n).
+
+| Función | Memoria adicional | Por qué |
+| :--- | :---: | :--- |
+| `valorVenta`, `totalVendido`, `unidadesVendidas`, `ventaMayor`, `ticketPromedio`, `ventasPorCiudad` | **O(1)** | Solo guardan un acumulador o una referencia. |
+| `valorVentas`, `valorVentasM` | **O(n)** | Devuelven un arreglo nuevo del mismo tamaño que los datos. |
+| `totalVendidoM`, `unidadesVendidasM` | **O(1)** | `reduce` con un acumulador; no crean arreglos. |
+| `ventasPorCiudadM`, `ventasDelDia` | **O(n)** | `filter` crea un arreglo que en el peor caso tiene las n ventas. |
+| `totalPorCiudad(M)` | **O(c)** | Un diccionario con una clave por ciudad. Como c ≤ n, en el peor caso es proporcional a los datos. |
+| `unidadesPorProducto(M)` | **O(p)** | Un diccionario con una clave por producto. |
+| `topProductosPorValor(M)` | **O(p)** | El diccionario por producto y, además, el arreglo de entradas que se ordena (`sort` sobre una copia). |
+| `clientesRecurrentes` | **O(r)** | El arreglo `recurrentes`. |
+| `totalCiudadCadena` | **O(n)** | Tres arreglos intermedios de hasta n elementos. |
+| `totalCiudadUnaPasada` | **O(1)** | Un acumulador. |
+| `generarVentas` | **O(n)** | Es la entrada que se está construyendo. |
+| Funciones instrumentadas | **O(1)** / **O(c)** | Igual que la original, más el contador. |
+
+Atención a dos casos: `totalPorCiudad` y `topProductosPorValor` **no** usan memoria constante: crean diccionarios
+cuyo tamaño depende de los datos (c y p). En la práctica c y p son pequeños (pocas ciudades y productos), pero con
+datos que tengan muchas claves distintas se acercan a O(n).
+
+### Decisión: ¿cuál versión se queda en el motor?
+Dejo **`totalCiudadUnaPasada`** como versión oficial:
+
+- **Recursos:** el marketplace corre en un servidor con memoria limitada. La cadena crea tres arreglos de hasta n
+  elementos solo para sumar un número; con 1.000.000 de ventas serían millones de objetos temporales. La de una pasada usa
+  memoria constante y fue más rápida.
+- **Legibilidad:** la cadena se lee como una receta ("normaliza, filtra, toma el valor, suma") y es muy cómoda para
+  datos pequeños. La versión de una pasada es igual de corta (7 líneas) y sigue siendo fácil de seguir.
+- Como la legibilidad apenas se pierde y los recursos mejoran mucho, gana la de una pasada. La versión en cadena se queda
+  en el código como referencia para comparar.
