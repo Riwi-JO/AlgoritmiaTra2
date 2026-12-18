@@ -94,6 +94,19 @@ function ventasPorCiudadM(ventas, ciudad) {
         .reduce((suma, i) => suma + valorVenta(i), 0);
 }
 
+// 6. Resumen de un día (MiniReto 4)
+// Devuelve cuántas ventas hubo, cuántas unidades y cuánto se vendió en esa fecha.
+// Si el día no tiene ventas, todo queda en 0 (no NaN ni undefined).
+function ventasDelDia(ventas, fecha) {
+    const delDia = ventas.filter((i) => i.fecha === fecha && i.cantidad > 0);
+    return {
+        fecha: fecha,
+        ventas: delDia.length,
+        unidades: delDia.reduce((suma, i) => suma + i.cantidad, 0),
+        total: delDia.reduce((suma, i) => suma + valorVenta(i), 0)
+    };
+}
+
 module.exports = {
     valorVenta,
     valorVentas,
@@ -106,5 +119,6 @@ module.exports = {
     ventaMayor,
     ticketPromedio,
     ventasPorCiudad,
-    ventasPorCiudadM
+    ventasPorCiudadM,
+    ventasDelDia
 };

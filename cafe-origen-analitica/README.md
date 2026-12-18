@@ -1,16 +1,33 @@
-# Café Origen - Analítica de ventas
+# Café Origen - Analítica de ventas v0.1
 
-Motor de analítica en JavaScript (Node.js) para Café Origen.
+Proyecto en JavaScript (Node.js) que analiza una muestra de 12 ventas de Café Origen y muestra un reporte en la consola. Cada cálculo está hecho de dos formas: con ciclos `for` y con métodos de arreglo (`map`, `filter`, `reduce`).
 
-## Cómo explorar los datos
+## Cómo ejecutarlo
+
+Necesitas tener Node.js instalado. Desde la carpeta `cafe-origen-analitica`:
 
 ```
-node src/explorar.js
+node src/reporte.js        # reporte completo
+node src/verificar.js      # compara ciclo vs. método (debe dar OK en todo)
+node src/probarFunciones.js
+node src/explorar.js       # explora los datos
 ```
 
 ## Archivos
 
-- `src/datos.js`: las 12 ventas de la muestra, tal como vienen.
+- `src/datos.js`: las ventas de la muestra, tal como vienen (con sus errores).
+- `src/analitica.js`: indicadores generales y `ventasDelDia`.
+- `src/verificar.js`: agrupaciones (por ciudad y por producto), top de productos y la función `comparacion`.
+- `src/reporte.js`: imprime el reporte.
 - `src/explorar.js`: muestra la estructura de los datos.
-- `src/analitica.js`: funciones de análisis.
-- `bitacora.md`: diccionario de datos y casos borde.
+- `src/probarFunciones.js`: prueba cada función con el arreglo completo, con un elemento y vacío.
+- `bitacora.md`: diccionario de datos, hallazgos, trazas y errores corregidos.
+
+## Preguntas que responde
+
+1. ¿Cuánto se vendió en total y cuántas unidades salieron?
+2. ¿Cuál fue la venta más grande y cuál es el ticket promedio?
+3. ¿Cuánto se vendió en cada ciudad?
+4. ¿Cuántas unidades se vendieron de cada producto?
+5. ¿Cuáles son los 3 productos que más dinero generaron?
+6. ¿Cuánto se vendió en un día específico?

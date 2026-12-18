@@ -7,8 +7,10 @@ const {
     unidadesVendidas,
     ventaMayor,
     ticketPromedio,
-    ventasPorCiudad
+    ventasPorCiudad,
+    ventasDelDia
 } = require("./analitica");
+const { totalPorCiudad } = require("./verificar");
 
 const entradas = {
     "completo (12 ventas)": ventas,
@@ -35,7 +37,12 @@ const esperado = [
     ["ventasPorCiudad ignora espacios: ' MEDELLÍN ' = 356000", ventasPorCiudad(ventas, " MEDELLÍN ") === 356000],
     ["ventaMayor([]) = null", ventaMayor([]) === null],
     ["ticketPromedio([]) = 0 (no NaN)", ticketPromedio([]) === 0],
-    ["totalVendido([]) = 0", totalVendido([]) === 0]
+    ["totalVendido([]) = 0", totalVendido([]) === 0],
+    ["día sin ventas: total 0 y ticket 0 (no NaN)", ventasDelDia(ventas, "2026-09-10").total === 0 && ticketPromedio(ventas.filter((v) => v.fecha === "2026-09-10")) === 0],
+    ["'Bogotá' y 'Bogotá ' quedan en un solo grupo", JSON.stringify(totalPorCiudad([
+        { ciudad: "Bogotá", cantidad: 1, precio: 26000 },
+        { ciudad: "Bogotá ", cantidad: 2, precio: 26000 }
+    ])) === '{"bogotá":78000}']
 ];
 console.log();
 for (const [descripcion, ok] of esperado) {

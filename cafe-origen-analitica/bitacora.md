@@ -184,3 +184,47 @@ versiones con los mismos datos y muestra `OK` o `DIFERENTE` para cada par.
 
 ---
 
+## 5. Verificación del reporte y pureza de funciones (MiniReto 4)
+
+- **¿Cómo comprobé que el arreglo `ventas` original no fue modificado?**:
+    Al final del reporte se revisa que `ventas` siga con 12 registros y que el primero siga siendo el ID 1.
+    Las funciones no usan `sort` sobre `ventas`: ordenan el arreglo nuevo que crea `Object.entries`.
+- **Comando para ejecutar el reporte**:
+    `node src/reporte.js`
+- **Resultado esperado**: total $ 985.000, 21 unidades, venta mayor el ID 10 ($ 168.000), ticket promedio $ 89.545.
+
+---
+
+## 6. Errores reportados por la gerente (v0.1)
+
+La gerente probó una versión preliminar de un compañero y reportó: "Bogotá aparecía dos veces y el ticket promedio
+daba NaN cuando filtraba un día sin ventas". Ninguno de los dos aparece en mi versión; aquí está la demostración.
+
+### Error 1: la misma ciudad aparece en dos grupos
+- **Síntoma**: "Bogotá" y "Bogotá " (con espacio) salían como dos ciudades distintas.
+- **Entrada que lo produce**: `totalPorCiudad([{ ciudad: "Bogotá", cantidad: 1, precio: 26000 }, { ciudad: "Bogotá ", cantidad: 2, precio: 26000 }])`.
+- **Hipótesis**: el texto no se normaliza antes de usarlo como clave del diccionario.
+- **Prueba realizada**: con esa entrada mi versión devuelve `{ bogotá: 78000 }`, un solo grupo
+  (`node src/probarFunciones.js`, última línea).
+- **Causa**: sin `trim()` y `toLowerCase()`, el espacio y las mayúsculas crean claves distintas.
+- **Corrección**: las claves se normalizan con `.toLowerCase().trim()`.
+
+### Error 2: el ticket promedio daba NaN en un día sin ventas
+- **Síntoma**: al filtrar un día sin ventas, el ticket promedio salía `NaN`.
+- **Entrada que lo produce**: `ticketPromedio([])`, o `ticketPromedio(ventas.filter(v => v.fecha === "2026-09-10"))`.
+- **Hipótesis**: se divide el total (0) entre el número de ventas (0), y `0 / 0` es `NaN` en JavaScript.
+- **Prueba realizada**: con esa entrada mi versión devuelve `0` (`ticketPromedio([]) === 0`) y el reporte del
+  día `2026-09-10` muestra todo en cero.
+- **Causa**: no se verificaba que hubiera ventas válidas antes de dividir.
+- **Corrección**: `ticketPromedio` cuenta las ventas con `cantidad > 0` y, si son 0, devuelve 0 antes de dividir.
+
+### Otros errores corregidos durante el desarrollo
+- `totalPorCiudad` sumaba el precio unitario en vez de `cantidad * precio`: Medellín salía en $ 224.000
+  (42000 + 42000 + 45000 + 95000) y debía dar $ 356.000. Ahora la suma de las cuatro ciudades da $ 985.000,
+  igual al total vendido.
+- `ventaMayor` comparaba el precio unitario; ahora compara `cantidad * precio` y devuelve el registro completo.
+- `ticketPromedio` dividía entre las unidades; ahora divide entre las ventas válidas ($ 985.000 / 11).
+- `comparacion` comparaba `resultadoFor.length` consigo mismo; ahora lo compara con `resultadoMetodo.length`.
+- `datos.js` había sido "limpiado" y tenía valores distintos a la muestra (el ID 3 con cantidad 2 y los nombres
+  de producto sin el espacio del gramaje). Se dejó igual a la muestra del enunciado; por eso el total correcto
+  es $ 985.000 y no $ 1.080.000.
