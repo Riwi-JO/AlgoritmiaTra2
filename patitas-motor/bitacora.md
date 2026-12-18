@@ -463,3 +463,91 @@ que buscar el nodo en la lista (quitar una atención por identidad o reinsertarl
 | 6 | Urgencias primero | Dos `Cola` | Cada tipo conserva su orden de llegada y las urgencias pasan primero. |
 | 7 | Deshacer y rehacer | Dos `Pila` | Lo último que se hizo es lo primero que se deshace. |
 | 8 | La recepción completa | Todas juntas | Cada estructura resuelve la parte para la que es natural. |
+
+---
+
+# DÍA 3 - Recursión
+
+## 9. El catálogo de servicios anidado (MiniReto 9)
+
+El catálogo (`src/catalogo.js`) es una **estructura jerárquica**: cada categoría tiene `nombre`, `servicios` (con `nombre` y
+`precio`) y `subcategorias`, que tienen **la misma forma**. Eso es lo que hace natural la recursión: para entender una
+categoría hay que entender primero sus subcategorías, que son el mismo problema en pequeño.
+
+### Diseño de cada función (hecho antes de programar)
+
+| Función | Caso base | Reducción | Combinación |
+| :--- | :--- | :--- | :--- |
+| `contarServicios(categoria)` | Una categoría **sin subcategorías**: el ciclo no se ejecuta y solo cuenta sus propios servicios. (Es un caso base *implícito*.) | Llamar a la función con cada subcategoría. | `servicios propios + suma de lo que devuelve cada subcategoría` |
+| `listarCatalogo(categoria, nivel)` | Categoría sin subcategorías: imprime su nombre y sus servicios y termina. | Llamar con cada subcategoría y `nivel + 1`. | No devuelve valor: lo que "combina" es el **orden** de impresión (primero la categoría, luego sus servicios, luego sus subcategorías) y la sangría `"  ".repeat(nivel)`. |
+| `profundidad(categoria)` | Sin subcategorías: devuelve **1**. | Llamar con cada subcategoría. | `1 + el MÁXIMO de las profundidades de las subcategorías` |
+
+No hay ciclos anidados de profundidad fija: el único ciclo recorre las subcategorías de **una** categoría, y la recursión
+se ocupa de bajar de nivel. Por eso funcionan a cualquier profundidad.
+
+### Pruebas (`node pruebas/catalogo.js`)
+- `contarServicios(catalogo)` = **9** con el catálogo original; `contarServicios(Cirugías)` = 3; `contarServicios(Vacunas)` = 2.
+- `profundidad(catalogo)` = **3** (Patitas > Consultas > Especializada).
+- `listarCatalogo` muestra toda la jerarquía con sangría (2 espacios por nivel) y el precio con formato `$60.000`:
+
+```
+Patitas
+  Consultas
+    - Consulta general ($60.000)
+    - Consulta a domicilio ($90.000)
+    Especializada
+      - Dermatología ($110.000)
+      - Cardiología ($130.000)
+  Cirugías
+    Esterilización
+      - Gata ($280.000)
+      - Perra ($350.000)
+    Limpieza dental
+      - Con anestesia ($150.000)
+  Vacunas
+    - Rabia ($45.000)
+    - Triple felina ($85.000)
+```
+
+### Se agrega una subcategoría sin cambiar el código
+A una **copia** del catálogo se le agrega `Oftalmología` (con el servicio "Examen de fondo de ojo", $140.000) dentro de
+`Especializada`. Sin tocar ninguna función:
+
+| | Antes | Después |
+| :--- | :---: | :---: |
+| `contarServicios` | 9 | **10** |
+| `profundidad` | 3 | **4** (Patitas > Consultas > Especializada > Oftalmología) |
+| `listarCatalogo` | - | muestra Oftalmología con 3 niveles de sangría |
+
+Las funciones se adaptan porque dependen de la **forma** de los datos y no de su tamaño ni de su profundidad.
+
+### Traza de la pila de llamadas de `contarServicios(Cirugías)`
+Cirugías: `servicios: []`, subcategorías: Esterilización (2 servicios) y Limpieza dental (1 servicio).
+
+```
+contarServicios(Cirugías)                         total = 0 (servicios propios)
+│
+├─ llamada 2: contarServicios(Esterilización)     total = 2 (Gata, Perra); no tiene subcategorías -> CASO BASE
+│                                                  devuelve 2   (se saca de la pila)
+│              total = 0 + 2 = 2
+│
+├─ llamada 3: contarServicios(Limpieza dental)    total = 1 (Con anestesia); CASO BASE
+│                                                  devuelve 1   (se saca de la pila)
+│              total = 2 + 1 = 3
+│
+└─ devuelve 3
+```
+
+Estado de la **pila de llamadas** (el tope a la derecha):
+
+| Momento | Pila |
+| :--- | :--- |
+| Empieza | `[contar(Cirugías)]` |
+| Entra a Esterilización | `[contar(Cirugías), contar(Esterilización)]` (profundidad máxima: 2) |
+| Esterilización devuelve 2 | `[contar(Cirugías)]` |
+| Entra a Limpieza dental | `[contar(Cirugías), contar(Limpieza dental)]` |
+| Limpieza dental devuelve 1 | `[contar(Cirugías)]` |
+| Termina | `[]` con resultado **3** |
+
+La profundidad máxima de la pila es igual a la profundidad del catálogo recorrido: la memoria que usa la recursión crece
+con los **niveles**, no con la cantidad de servicios.
