@@ -1,6 +1,7 @@
-# Informe de rendimiento - Café Origen v0.2
+# Informe de rendimiento - Café Origen v1.0
 
 Documento técnico sobre el rendimiento del motor de analítica de Café Origen, preparado para el marketplace.
+Se publicó como v0.2 (MiniReto 8) y se actualizó en la v1.0 (MiniReto 12) con las funciones optimizadas y la comparación antes/después.
 Todas las mediciones se hicieron en Node.js v26 con datos generados por `src/generador.js`
 (`node src/rendimiento.js` repite las mediciones de tiempo, `node src/medir.js` las de operaciones).
 
@@ -25,9 +26,18 @@ Notación: **n** = número de ventas, **c** = ciudades distintas, **p** = produc
 | `totalPorCiudad` / `M` | Total por ciudad en un diccionario | O(n) | O(c) | Un recorrido; leer y escribir una clave del diccionario es O(1). | 1,00 / 0,99 ms; 20.000 ops |
 | `unidadesPorProducto` / `M` | Unidades por producto en un diccionario | O(n) | O(p) | Un recorrido con un diccionario de p claves. | 1,31 / 1,03 ms |
 | `topProductosPorValor` / `M` | Los k productos que más dinero generan | O(n + p log p) | O(p) | Un recorrido (n) + `sort` de las p entradas (p log p). Como p es pequeño, domina n. | 1,58 / 1,09 ms |
-| `clientesRecurrentes` | Clientes que compraron más de una vez | **O(n²)** | O(r) | Ciclos anidados: n(n-1)/2 comparaciones; además `includes` recorre `recurrentes` (hasta O(n³) en el peor caso). | **457,9 ms** |
+| `clientesRecurrentes` (v0.1) | Clientes que compraron más de una vez, con ciclos anidados | **O(n²)** | O(r) | Ciclos anidados: n(n-1)/2 comparaciones; además `includes` recorre `recurrentes` (hasta O(n³) en el peor caso). | **457,9 ms** |
 | `totalCiudadCadena` | Total de una ciudad con `map`-`filter`-`map`-`reduce` | O(n) | O(n) | 4 recorridos (4n = O(n)) y 3 arreglos intermedios. | 0,92 ms |
 | `totalCiudadUnaPasada` | Total de una ciudad en un recorrido | O(n) | O(1) | 1 recorrido, ningún arreglo nuevo. | 0,46 ms |
+| `clientesRecurrentesSet` | Clientes recurrentes con dos `Set` (vistos y recurrentes) | **O(n)** | O(n) | Un recorrido; `has` y `add` del `Set` cuestan O(1). | 4,2 ms (mediana) |
+| `clientesRecurrentesMap` / `comprasPorCliente` | Clientes recurrentes con un `Map` cliente -> compras | **O(n)** | O(n) | Un recorrido para contar y otro sobre las claves del `Map` (2n = O(n)). | 1,7 ms (mediana) |
+| `comboRegaloBruta` | Par de productos que suma un valor exacto, probando todos los pares | O(n²) | O(1) | Dos ciclos anidados sobre el catálogo. Solo se usa para verificar (el catálogo tiene 8 productos). | - |
+| `comboRegalo` | Lo mismo con un `Map` de precios ya vistos | **O(n)** | O(n) | Un recorrido del catálogo; busca el complemento en tiempo constante. | - |
+| `productoEstrellaPorCiudad` | Producto más frecuente de cada ciudad | **O(n)** | O(c · p) | Un recorrido para contar frecuencias y luego se recorren las frecuencias (≤ n). | - |
+| `primerClienteUnico` | Primer cliente con una sola compra | **O(n)** | O(n) | Dos recorridos y un `Map`. | - |
+| `mejorSemanaBruta` | Mejor racha de k días sumando cada bloque desde cero | O(n · k) | O(1) | n-k+1 bloques de k sumas. | 283 ms (100.000 días, k=1.000) |
+| `mejorSemana` | Mejor racha con ventana deslizante | **O(n)** | O(1) | Cada día entra y sale una vez de la ventana. | 1,6 ms (100.000 días, k=1.000) |
+| `parMasCercano` | Par de productos que se acerca más al presupuesto sin pasarlo | **O(n log n)** | O(n) | `sort` O(n log n) + recorrido de dos punteros O(n) sobre una copia. | - |
 | `primeraVenta` | Primera venta del arreglo | O(1) | O(1) | Acceso directo por índice. | 1 operación |
 | `generarVentas` | Genera n ventas de prueba | O(n) | O(n) | Un ciclo que construye el arreglo de salida. | - |
 
@@ -55,11 +65,12 @@ pueden sumar un poco más.
 | `topProductosPorValor(3)` | 1,58 ms | ≈ 158 ms |
 | `totalCiudadCadena` | 0,92 ms | ≈ 92 ms |
 | `totalCiudadUnaPasada` | 0,46 ms | ≈ 46 ms |
-| **`clientesRecurrentes`** | 457,9 ms | **≈ 2,7 horas** |
+| **`clientesRecurrentes` (v0.1)** | 457,9 ms (hasta 2 s según la ejecución) | **≈ 2,7 horas o más** |
 
 Para `clientesRecurrentes` el cálculo se hizo con la medición real de 100.000 ventas (95,6 s, ver la bitácora) y el
 crecimiento cuadrático: 10 veces más datos, ~100 veces más tiempo: `95,6 s × 100 ≈ 9.560 s ≈ 2,7 h`.
-No se ejecutó. Además, ya con 100.000 ventas incumple por mucho el requisito del marketplace (menos de 1 segundo).
+No se ejecutó. Es una cota baja: al repetir la medición de 100.000 ventas dentro de `compararVersiones.js` tardó 296 s
+(ver sección 7), así que con un millón serían entre 2,7 y 8 horas. Además, ya con 100.000 ventas incumple por mucho el requisito del marketplace (menos de 1 segundo).
 
 Sumando los indicadores del reporte v0.1 (sin clientes recurrentes) el reporte tardaría alrededor de **medio segundo**
 con un millón de ventas; con clientes recurrentes, más de dos horas.
@@ -93,7 +104,55 @@ Función de mayor riesgo: **`clientesRecurrentes`**.
 - **Resultado esperado:** de O(n²) a **O(n)** en tiempo, a cambio de usar memoria adicional **O(n)** para el `Set` o el
   `Map`. Se cambia memoria por tiempo.
 
-## 5. Cierre
+## 5. Cierre de la v0.2
 
 El motor v0.2 está medido: **todas las funciones escalan bien hasta un millón de ventas, excepto `clientesRecurrentes`**,
-que es la prioridad de la v1.0.
+que fue la prioridad de la v1.0.
+
+---
+
+# Actualización v1.0 (MiniReto 12)
+
+## 6. Qué cambió en la v1.0
+
+- `clientesRecurrentes` (O(n²)) fue reemplazada en el reporte por `clientesRecurrentesSet` (O(n)), con el costo de
+  O(n) de memoria adicional.
+- Se agregaron cuatro análisis nuevos, todos de tiempo lineal o mejor: producto estrella por ciudad, combo de regalo,
+  cliente para el cupón y mejor semana.
+- **Ninguna función del reporte final es O(n²).** Las versiones de fuerza bruta (`comboRegaloBruta`, `mejorSemanaBruta`,
+  `clientesRecurrentes`) siguen en el código solo para verificar y comparar; el reporte no las usa.
+- Riesgo restante: la memoria de las estructuras O(n) (`Set`, `Map`) con muchos clientes distintos, que con 1.000.000 de
+  ventas son cientos de miles de claves: aceptable para el servidor del marketplace.
+
+## 7. Comparación v0.1 vs. v1.0 (mediciones reales)
+
+`node src/compararVersiones.js --completo` mide el cálculo completo del reporte. "v0.1" es el cálculo del reporte con la
+función de clientes recurrentes original (O(n²)); "v1.0" es el reporte final con `Set` y los análisis nuevos.
+
+| n | Reporte v0.1 | Reporte v1.0 | Mejora |
+| ---: | ---: | ---: | ---: |
+| 10.000  | 2.719,6 ms | 86,9 ms  | ~31 veces |
+| 100.000 | 295.957,9 ms (≈ 4,9 min) | 412,3 ms | ~718 veces |
+
+Medición de punta a punta con `node src/reporte.js` (arranque de Node, carga de datos, cálculo e impresión):
+
+| Comando | Tiempo total |
+| :--- | ---: |
+| `node src/reporte.js` (12 ventas reales) | 0,46 s |
+| `node src/reporte.js 100000` | 0,94 s |
+
+Se cumple el criterio del marketplace: **menos de un segundo con 100.000 ventas** (y menos de cinco segundos en todo el reporte).
+
+**Nota sobre la variación de las mediciones:** la función original es muy sensible a cómo Node optimiza el código y a
+la carga de la máquina. Con 100.000 ventas tardó 95,6 s aislada (MiniReto 6) y 296 s dentro de la comparación, y con
+10.000 ventas entre 0,46 s y 2,7 s. Por eso las tablas se leen como órdenes de magnitud y no como valores exactos. La
+conclusión no cambia: la v0.1 se cuenta en minutos y la v1.0 en fracciones de segundo.
+
+## 8. Estado final de los riesgos
+
+| # | Función | Riesgo | Por qué |
+| :---: | :--- | :---: | :--- |
+| 1 | `clientesRecurrentesSet` / `Map` | Bajo | O(n) en tiempo; usa O(n) de memoria. |
+| 2 | `primerClienteUnico`, `ventasDelDia` | Bajo | O(n) en tiempo y memoria. |
+| 3 | `topProductosPorValor`, `parMasCercano` | Bajo | Incluyen un `sort`: O(n log n) en el peor caso, pero se ordenan pocos elementos (productos). |
+| 4 | Indicadores restantes | Mínimo | O(n) en tiempo, O(1) o pequeño en memoria. |

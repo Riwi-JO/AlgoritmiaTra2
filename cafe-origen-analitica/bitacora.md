@@ -645,3 +645,53 @@ El resultado nunca supera el presupuesto.
 | `mejorSemanaBruta` | O(n · k) | O(1) | Para cada bloque se suman k días desde cero. |
 | `mejorSemana` | **O(n)** | O(1) | Un recorrido; cada día entra y sale una vez de la ventana. |
 | `parMasCercano` | **O(n log n)** | O(n) | El `sort` cuesta O(n log n); el recorrido con dos punteros solo O(n); la copia ocupa O(n). El ordenamiento domina. |
+
+---
+
+## 14. Analítica v1.0: lanzamiento (MiniReto 12)
+
+### Qué se hizo
+- `src/reporte.js` usa las versiones optimizadas y agrega cinco secciones: clientes recurrentes, producto estrella por
+  ciudad, combo de regalo sugerido, cliente para el cupón y mejor semana.
+- Se elige el origen de los datos con `process.argv`: `node src/reporte.js` usa los 12 datos reales y
+  `node src/reporte.js 100000` genera 100.000 ventas. Un argumento inválido (`0`, `abc`) imprime el uso y termina con error.
+- `src/compararVersiones.js` mide el reporte v0.1 y el v1.0; los resultados reales están en `RENDIMIENTO.md` (sección 7):
+  con 100.000 ventas, **~296 s contra ~0,4 s**; de punta a punta, `node src/reporte.js 100000` tarda **0,94 s**.
+- `RENDIMIENTO.md` incluye todas las funciones nuevas; el `README.md` es ahora la documentación del producto.
+
+### Comprobaciones antes del lanzamiento
+| Comprobación | Resultado |
+| :--- | :--- |
+| `node src/reporte.js` (12 ventas) sin `NaN`, `undefined` ni errores | OK |
+| `node src/reporte.js 100000` en menos de 5 s | OK (0,94 s) |
+| `node src/verificar.js` (ciclo vs. método) | todo OK |
+| `node src/probarFunciones.js`, `probarCombos.js`, `probarVentana.js`, `probarGenerador.js`, `probarCadena.js` | todo OK |
+| Ninguna función del reporte final es O(n²) | verificado en `RENDIMIENTO.md` |
+| El repositorio se clona y se ejecuta desde cero | ver sección siguiente |
+
+### Resumen de los 12 MiniRetos
+
+| MiniReto | Qué construí | Estrategia / técnica aplicada |
+| :---: | :--- | :--- |
+| 1. Primer tueste | Repositorio, `datos.js`, `explorar.js`, diccionario de datos y casos borde | Explorar los datos antes de calcular; no limpiar a escondidas. |
+| 2. Los números del día | Total, unidades, venta mayor, ticket y ventas por ciudad con ciclos | Patrones contador, acumulador y máximo; decidir qué devuelve cada función con el arreglo vacío. |
+| 3. Del ciclo al método | Versiones con `map`/`filter`/`reduce`, agrupaciones, ranking y `verificar.js` | Cada método debe dar el mismo resultado que el ciclo que reemplaza; objetos como diccionarios; ordenar una copia. |
+| 4. Analítica v0.1 | Reporte por consola, `ventasDelDia`, README y depuración de 2 errores | Depuración sistemática: síntoma, hipótesis, prueba, causa y corrección. |
+| 5. ¿Cuánto cuesta cada reporte? | Generador de datos y contador de operaciones | Medir antes de opinar: predicción, medición y clasificación Big O. |
+| 6. El reporte que se volvió lento | Diagnóstico de `clientesRecurrentes` O(n²) con tiempos reales | Contar comparaciones, medir con `console.time` y extrapolar con la curva. |
+| 7. Tiempo, memoria y cadenas | `totalCiudad` en cadena vs. una pasada y la complejidad espacial de todo el motor | Simplificación de Big O (O(4n) = O(n)) y decisión entre legibilidad y recursos. |
+| 8. Analítica v0.2 | `RENDIMIENTO.md` | Documentar con evidencia: tabla, proyección, riesgos y plan de optimización. |
+| 9. Clientes recurrentes lineal | `clientesRecurrentesSet` y `clientesRecurrentesMap` | **Set / Map** para dejar de buscar lo ya visto: cambiar memoria por tiempo (O(n²) -> O(n)). Método de las seis fases. |
+| 10. Combos y frecuencias | `comboRegalo`, `productoEstrellaPorCiudad`, `primerClienteUnico` | **Complemento** con Map (valor - precio) y **conteo de frecuencias**; dos recorridos y un Map. |
+| 11. Mejor racha y presupuesto | `mejorSemana` y `parMasCercano` | **Ventana deslizante** (sumo el que entra, resto el que sale) y **dos punteros** sobre datos ordenados. |
+| 12. Analítica v1.0 | Reporte final, comparación v0.1 vs. v1.0, README de producto | Integrar y demostrar la mejora con números reales. |
+
+### Estrategia de resolución aplicada en cada optimización
+| Problema | Trabajo repetido que había | Estrategia | Antes -> después |
+| :--- | :--- | :--- | :--- |
+| Clientes recurrentes | Volver a buscar al cliente en todas las ventas siguientes | `Set` / `Map` de clientes ya vistos | O(n²) -> O(n) |
+| Combo de regalo | Probar todos los pares de productos | `Map` de precios y búsqueda del complemento | O(n²) -> O(n) |
+| Producto estrella | (no había versión anterior) | Conteo de frecuencias con un `Map` por ciudad | O(n) |
+| Cliente para cupón | (no había versión anterior) | Dos recorridos: contar y buscar el primero con 1 | O(n) |
+| Mejor semana | Sumar de nuevo k días en cada bloque | Ventana deslizante | O(n·k) -> O(n) |
+| Par para el presupuesto | Probar todos los pares | Ordenar + dos punteros | O(n²) -> O(n log n) |
