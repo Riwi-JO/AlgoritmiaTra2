@@ -199,3 +199,46 @@ nodos inalcanzables ni un tamaño equivocado).
 También se prueban: eliminar un nodo intermedio, eliminar solo la primera coincidencia, buscar con dos coincidencias
 (devuelve la primera) y la secuencia del caso real: un duplicado eliminado y una atención olvidada insertada entre
 dos fechas. Total: 32 comprobaciones, todas OK.
+
+---
+
+## 4. Patitas v0.1: historiales completos (MiniReto 4)
+
+### Qué se construyó
+- `src/RegistroClinico.js`: un `Map` (nombre de la mascota -> `ListaEnlazada`). **Composición**: el registro *usa* la lista, no hereda de ella.
+  - `registrarAtencion(mascota, atencion)`: crea el historial si no existe y agrega la atención **al final** (O(1)).
+  - `ultimaVacunacion(mascota)`: usa `buscar`, no índices. Como `buscar` devuelve la **primera** coincidencia, se vuelve a
+    buscar con la misma condición añadiendo "y fecha posterior a la encontrada" hasta que no haya una más reciente.
+    Devuelve `null` ("sin registro") si no hay vacunación.
+- `src/datosClinicos.js`: las 8 atenciones de la tabla. `src/reporte.js` carga los datos y muestra, por mascota, su historial
+  en orden cronológico, su número de atenciones, su costo total y su última vacunación.
+
+### Resultado de `node src/reporte.js`
+| Mascota | Atenciones | Costo total | Última vacunación |
+| :--- | :---: | ---: | :--- |
+| Lola (gata) | 3 | $275.000 | 02/02 |
+| Toby (perro) | 3 | $265.000 | 05/04 |
+| Mía (gata) | 2 | $280.000 | sin registro |
+
+La atención "Control posquirúrgico" de Mía tiene costo $0 (viene así en la tabla), por eso su total es el de la esterilización.
+
+### Tabla comparativa: ListaEnlazada vs. arreglo
+
+(n = número de atenciones. La lista guarda `cabeza` y `cola`; "arreglo" es un `Array` de JavaScript.)
+
+| Operación | ListaEnlazada | Arreglo | Por qué |
+| :--- | :---: | :---: | :--- |
+| **Agregar al final** | **O(1)** | O(1) amortizado (`push`) | Lista: usa `cola`. Arreglo: casi siempre escribe en la siguiente casilla; de vez en cuando debe copiarse a un espacio mayor. |
+| **Agregar al inicio** | **O(1)** | O(n) (`unshift`) | Lista: solo cambia `cabeza`. Arreglo: hay que correr todos los elementos una posición. |
+| **Acceder a la atención número k** | O(k) → O(n) | **O(1)** (`arreglo[k]`) | Lista: no hay índices, se camina desde la cabeza `k` pasos. Arreglo: acceso directo por posición. |
+| **Buscar** (por condición) | O(n) | O(n) | En ambos hay que revisar uno por uno hasta encontrarlo. |
+| **Eliminar la primera** | **O(1)** | O(n) (`shift`) | Lista: `cabeza = cabeza.siguiente`. Arreglo: hay que correr todos los elementos una posición hacia atrás. |
+
+**Cuándo conviene cada una:** la lista gana donde se agrega o se quita en los extremos (historiales que crecen, colas), y el
+arreglo gana cuando se necesita saltar directo a una posición. Para eliminar un nodo cualquiera por condición ambas son
+O(n) porque primero hay que encontrarlo.
+
+### Criterios de cumplimiento
+- `node src/reporte.js` muestra los tres historiales en orden cronológico con sus totales: Lola $275.000, Toby $265.000, Mía $280.000.
+- La última vacunación se obtiene con `buscar`, no con índices (`pruebas/registro.js`: 13 comprobaciones OK).
+- El README explica cómo ejecutar el proyecto.
