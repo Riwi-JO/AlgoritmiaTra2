@@ -551,3 +551,35 @@ Estado de la **pila de llamadas** (el tope a la derecha):
 
 La profundidad máxima de la pila es igual a la profundidad del catálogo recorrido: la memoria que usa la recursión crece
 con los **niveles**, no con la cantidad de servicios.
+
+---
+
+## 10. Búsquedas, rutas y paquetes (MiniReto 10)
+
+Cuatro funciones recursivas nuevas en `src/catalogo.js`, diseñadas con el mismo esquema (caso base, reducción, combinación).
+
+| Función | Caso base | Reducción | Combinación |
+| :--- | :--- | :--- | :--- |
+| `buscarServicio(cat, nombre)` | El servicio está entre los propios de la categoría (se devuelve), o no hay subcategorías (`null`). | Buscar en cada subcategoría. | La **primera** respuesta distinta de `null` es la respuesta: **retorno temprano**, las demás ramas no se visitan. |
+| `rutaDeServicio(cat, nombre)` | El servicio está en esta categoría: `[categoría, servicio]`. | Buscar la ruta en cada subcategoría. | Anteponer el nombre de esta categoría a la ruta de la subcategoría: `[cat.nombre, ...ruta]`. |
+| `precioPaquete(cat)` | (usa `sumaServicios`) categoría sin subcategorías: suma de sus servicios. | Sumar cada subcategoría. | Suma total y **un único** 10 % de descuento al final. |
+| `serviciosEnRango(cat, min, max)` | Categoría sin subcategorías: solo los propios en el rango. | Pedir el rango a cada subcategoría. | `concat` de los propios con los que devuelve cada subcategoría. |
+
+### Resultados (`node pruebas/busquedas.js`, 19 comprobaciones OK)
+- `buscarServicio`: encuentra servicios del primer nivel (Consulta general), del más profundo (Dermatología) y de otra rama (Gata); con uno inexistente devuelve `null`.
+  Una prueba con una subcategoría "trampa" que lanza un error si se la toca confirma que la búsqueda **se detiene** al encontrar el servicio.
+- `rutaDeServicio("Gata")` = `["Patitas", "Cirugías", "Esterilización", "Gata"]`; inexistente -> `null`.
+- `precioPaquete(Cirugías)`: suma 280.000 + 350.000 + 150.000 = **780.000**, con 10 % de descuento = **702.000**.
+- `serviciosEnRango(80.000, 150.000)` devuelve **5** servicios: Consulta a domicilio (90.000), Dermatología (110.000), Cardiología (130.000),
+  Con anestesia (150.000) y Triple felina (85.000). Los límites son inclusivos.
+
+### El error clásico del descuento
+Si el 10 % se aplica **dentro** de cada llamada recursiva, el descuento se aplica una vez por cada nivel de categoría:
+Esterilización (630.000 * 0,9 = 567.000), Limpieza dental (150.000 * 0,9 = 135.000) y, al subir, Cirugías vuelve a aplicar el 10 % sobre 702.000. Para Cirugías da **631.800** en lugar de **702.000**
+(la prueba lo muestra). Por eso se separó una función auxiliar que **solo suma** (`sumaServicios`) y el descuento se aplica
+**una sola vez** en `precioPaquete`, fuera de la recursión.
+
+### Una corrección de mis pruebas
+Dos valores esperados de mi primera versión de las pruebas estaban mal por un error de suma mía (no de las funciones): el total del
+catálogo es 1.300.000 (no 1.585.000) y los servicios de hasta 100.000 son 4 (no 7). Verifiqué las cuentas a mano
+(390.000 en Consultas + 780.000 en Cirugías + 130.000 en Vacunas) y se corrigieron las pruebas, no el código.
