@@ -242,3 +242,58 @@ O(n) porque primero hay que encontrarlo.
 - `node src/reporte.js` muestra los tres historiales en orden cronológico con sus totales: Lola $275.000, Toby $265.000, Mía $280.000.
 - La última vacunación se obtiene con `buscar`, no con índices (`pruebas/registro.js`: 13 comprobaciones OK).
 - El README explica cómo ejecutar el proyecto.
+
+---
+
+# DÍA 2 - Pilas y colas
+
+## 5. La sala de espera: una cola de turnos (MiniReto 5)
+
+### Estado de la cola (dibujo previo)
+Referencias `frente` (por donde sale el siguiente) y `final` (por donde entra el que llega).
+
+```
+Cola vacía:                     frente → null          final → null
+
+encolar(Lola):                  frente → [Lola | null] ← final      (ambos apuntan al mismo nodo)
+encolar(Toby):                  frente → [Lola]──▶[Toby | null] ← final
+encolar(Mía):                   frente → [Lola]──▶[Toby]──▶[Mía | null] ← final
+desencolar() -> Lola:           frente → [Toby]──▶[Mía | null] ← final    (solo cambia el frente)
+```
+Si se sigue desencolando hasta vaciarla, al sacar el último nodo `frente` queda en `null` y hay que poner **también**
+`final = null`; si no, `final` seguiría apuntando a un nodo que ya salió.
+
+### Implementación (`src/Cola.js`)
+`encolar(dato)`, `desencolar()` (devuelve `null` si está vacía), `verFrente()` (no saca), `estaVacia()` y `tamanio()`.
+Reutiliza `Nodo`. Ni `encolar` ni `desencolar` tienen ciclos. Cada turno es `{ mascota, tutor, horaLlegada, motivo }`.
+
+`node pruebas/cola.js` prueba: cola vacía, `desencolar`/`verFrente` sobre vacía (`null` sin error), cinco turnos que salen
+exactamente en el orden de llegada, `frente` y `final` en `null` al vaciarse, reutilización y entradas/salidas intercaladas
+(12 comprobaciones OK).
+
+### Comparación con un arreglo (`push` y `shift`) con turnos
+`node pruebas/comparacionCola.js` (mediana de 3 ejecuciones; encolar N y luego desencolar los N):
+
+| Turnos | `Cola` (ms) | `Array` con `push` + `shift` (ms) | Diferencia |
+| ---: | ---: | ---: | ---: |
+| 10.000  | 10,23 | 4,21 | el arreglo es más rápido (V8 lo optimiza con arreglos pequeños) |
+| 30.000  | 15,28 | 4.788,71 | ~313 veces |
+| **100.000** | **74,15** | **54.114,63 (54 s)** | **~730 veces** |
+
+Solo desencolar 100.000 turnos con la `Cola` tomó 5,82 ms.
+
+### Complejidad y explicación
+
+| Operación | `Cola` con nodos | Arreglo (`push` / `shift`) |
+| :--- | :---: | :---: |
+| encolar | **O(1)** | `push`: O(1) amortizado |
+| desencolar | **O(1)** | `shift`: **O(n)** |
+| verFrente | O(1) | O(1) (`arreglo[0]`) |
+| tamaño / estaVacia | O(1) | O(1) |
+| Encolar y desencolar N turnos | **O(N)** | **O(N²)** |
+
+`shift()` saca el primer elemento, pero los demás tienen que correrse una posición hacia adelante para que el arreglo
+siga empezando en el índice 0: mueve n-1 elementos cada vez. Con la cola de nodos, desencolar solo cambia la referencia
+`frente` al segundo nodo, sin mover nada. Con pocos datos el motor de JavaScript disimula el costo del `shift`
+(así se ve en 10.000), pero al crecer los datos se vuelve cuadrático: con 100.000 turnos hizo falta casi un minuto
+contra 74 ms. Eso confirma lo que decía el líder técnico: "cada `shift()` mueve todos los elementos".
