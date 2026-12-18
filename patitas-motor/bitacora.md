@@ -297,3 +297,67 @@ siga empezando en el índice 0: mueve n-1 elementos cada vez. Con la cola de nod
 `frente` al segundo nodo, sin mover nada. Con pocos datos el motor de JavaScript disimula el costo del `shift`
 (así se ve en 10.000), pero al crecer los datos se vuelve cuadrático: con 100.000 turnos hizo falta casi un minuto
 contra 74 ms. Eso confirma lo que decía el líder técnico: "cada `shift()` mueve todos los elementos".
+
+---
+
+## 6. Urgencias primero (MiniReto 6)
+
+### Política
+Las urgencias se atienden antes que cualquier consulta general; entre urgencias, orden de llegada; entre generales, orden de
+llegada. Un solo consultorio y cada atención dura 20 minutos. Solo se puede atender a quien **ya llegó**.
+
+`src/Recepcion.js` tiene dos `Cola`: `urgencias` y `generales`. `registrarLlegada(turno)` encola según el `tipo`;
+`llamarSiguiente()` desencola de urgencias si hay alguien y, si no, de generales (devuelve `null` con la sala vacía).
+
+### Cálculo manual (hecho antes de programar la simulación)
+
+Llegadas: Toby G 8:00, Max G 8:05, Luna U 8:10, Simón G 8:20, Kira U 8:25, Nala G 8:40, Rocky U 9:00.
+
+| Momento en que queda libre el consultorio | Ya llegaron y esperan | Se llama a | Atiende |
+| :--- | :--- | :--- | :--- |
+| 8:00 | Toby (G) | Toby (única) | 8:00 - 8:20 |
+| 8:20 | Max (G), Luna (U), Simón (G) | **Luna** (urgencia) | 8:20 - 8:40 |
+| 8:40 | Max (G), Simón (G), Kira (U), Nala (G) | **Kira** (urgencia) | 8:40 - 9:00 |
+| 9:00 | Max, Simón, Nala (G) y Rocky (U, llega justo a las 9:00) | **Rocky** (urgencia) | 9:00 - 9:20 |
+| 9:20 | Max, Simón, Nala | Max (el que llegó primero) | 9:20 - 9:40 |
+| 9:40 | Simón, Nala | Simón | 9:40 - 10:00 |
+| 10:00 | Nala | Nala | 10:00 - 10:20 |
+
+Esperas = hora de atención - hora de llegada:
+
+| Mascota | Tipo | Llegada | Atención | Espera (min) |
+| :--- | :--- | :---: | :---: | ---: |
+| Toby | General | 8:00 | 8:00 | 0 |
+| Luna | Urgencia | 8:10 | 8:20 | 10 |
+| Kira | Urgencia | 8:25 | 8:40 | 15 |
+| Rocky | Urgencia | 9:00 | 9:00 | 0 |
+| Max | General | 8:05 | 9:20 | 75 |
+| Simón | General | 8:20 | 9:40 | **80** |
+| Nala | General | 8:40 | 10:00 | 80 |
+
+Promedio urgencias = (10 + 15 + 0) / 3 = **8,33 min**. Promedio generales = (0 + 75 + 80 + 80) / 4 = **58,75 min**.
+
+### Simulación (`node src/simulacion.js`)
+Recorre el tiempo por eventos: en cada paso entran a la sala todos los que ya llegaron (`horaLlegada <= reloj`); si no hay
+nadie esperando, el reloj salta a la próxima llegada; si hay alguien, se llama al siguiente y el reloj avanza 20 minutos.
+Las horas se manejan en minutos desde las 00:00 (8:05 = 485). Muestra la hora de llegada, la de atención y los minutos
+de espera de cada mascota y los dos promedios.
+
+### Comparación con el cálculo manual y error encontrado
+Al comparar, el programa y mi cálculo coincidían en todo el orden y en todas las esperas **excepto una**:
+
+- **Síntoma:** el programa daba a Simón 80 minutos de espera y mi primer cálculo manual decía 100; por eso el promedio de
+  generales no coincidía (programa 58,75 y manual 63,75).
+- **Hipótesis:** o la simulación atendía a Simón antes de tiempo, o yo me había equivocado al restar.
+- **Prueba realizada:** revisé la tabla de la simulación: Simón llegó a las 8:20 y fue llamado a las 9:40 (el consultorio
+  estaba ocupado con Toby, Luna, Kira, Rocky y Max); 9:40 - 8:20 = 80 min. Su atención empieza *después* de la de Max (9:20) y
+  no se solapa con ninguna otra, y su hora no es anterior a su llegada.
+- **Causa:** error de resta en el cálculo manual (calculé 100 en lugar de 80). La simulación estaba bien.
+- **Corrección:** se corrigió el cálculo manual (la tabla de arriba ya tiene el valor correcto). Ahora el resultado del
+  programa coincide al 100 % con el manual.
+
+### Pruebas (`node pruebas/simulacion.js`, 25 comprobaciones OK)
+Orden, hora de inicio y espera de cada mascota contra el cálculo manual; los dos promedios; nadie se atiende antes de
+llegar; ninguna consulta general se atiende con una urgencia esperando; se respeta el orden de llegada dentro de cada tipo;
+las atenciones no se solapan; un hueco sin pacientes hace que el reloj salte a la próxima llegada; y `llamarSiguiente()`
+con la sala vacía devuelve `null`.
