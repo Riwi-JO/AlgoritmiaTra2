@@ -1,6 +1,6 @@
 // MiniReto 2: pruebas de inserción y recorrido de ListaEnlazada (seis casos del dibujo).
 // Ejecuta con:  node pruebas/lista.js
-const ListaEnlazada = require("../src/ListaEnlazada");
+const ListaEnlazada = require("../src/estructuras/ListaEnlazada");
 const { comprobar, verificarLista, resumen } = require("./ayudas");
 
 console.log("--- agregarAlFinal ---");

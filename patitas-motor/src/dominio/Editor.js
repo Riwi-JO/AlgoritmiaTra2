@@ -2,7 +2,7 @@
 // Cada acción se guarda como un objeto que describe qué se hizo y con qué datos se puede revertir.
 //   { tipo: "agregar",  mascota, atencion }
 //   { tipo: "eliminar", mascota, atencion, indice }   (indice = dónde estaba, para devolverla a su sitio)
-const Pila = require("./Pila");
+const Pila = require("../estructuras/Pila");
 
 class Editor {
     constructor(registro) {

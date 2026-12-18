@@ -1,6 +1,6 @@
 // MiniReto 5: pruebas de la Cola con cinco turnos.
 // Ejecuta con:  node pruebas/cola.js
-const Cola = require("../src/Cola");
+const Cola = require("../src/estructuras/Cola");
 const { comprobar, resumen } = require("./ayudas");
 
 function turno(mascota, tutor, horaLlegada, motivo) {

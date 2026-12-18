@@ -1,6 +1,6 @@
 // MiniReto 9: catálogo anidado y funciones recursivas.
 // Ejecuta con:  node pruebas/catalogo.js
-const { catalogo, contarServicios, listarCatalogo, profundidad } = require("../src/catalogo");
+const { catalogo, contarServicios, listarCatalogo, profundidad } = require("../src/dominio/catalogo");
 const { comprobar, iguales, resumen } = require("./ayudas");
 
 const buscarCategoria = (cat, nombre) =>

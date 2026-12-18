@@ -1,7 +1,7 @@
 // MiniReto 4: pruebas del RegistroClinico con los datos de la clínica.
 // Ejecuta con:  node pruebas/registro.js
-const RegistroClinico = require("../src/RegistroClinico");
-const atenciones = require("../src/datosClinicos");
+const RegistroClinico = require("../src/dominio/RegistroClinico");
+const atenciones = require("../src/dominio/datosClinicos");
 const { comprobar, verificarLista, resumen } = require("./ayudas");
 
 const registro = new RegistroClinico();

@@ -1,6 +1,6 @@
 // MiniReto 3: búsqueda, inserción intermedia y eliminación, con sus casos borde.
 // Ejecuta con:  node pruebas/casosBorde.js
-const ListaEnlazada = require("../src/ListaEnlazada");
+const ListaEnlazada = require("../src/estructuras/ListaEnlazada");
 const { comprobar, verificarLista, resumen } = require("./ayudas");
 
 function crear(...datos) {

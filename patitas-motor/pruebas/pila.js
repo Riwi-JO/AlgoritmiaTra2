@@ -1,8 +1,8 @@
 // MiniReto 7: pruebas de la Pila y del Editor (deshacer / rehacer), con la traza de las dos pilas.
 // Ejecuta con:  node pruebas/pila.js
-const Pila = require("../src/Pila");
-const Editor = require("../src/Editor");
-const RegistroClinico = require("../src/RegistroClinico");
+const Pila = require("../src/estructuras/Pila");
+const Editor = require("../src/dominio/Editor");
+const RegistroClinico = require("../src/dominio/RegistroClinico");
 const { comprobar, iguales, verificarLista, resumen } = require("./ayudas");
 
 console.log("--- Pila ---");

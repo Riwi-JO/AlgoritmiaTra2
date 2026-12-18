@@ -1,7 +1,7 @@
 // Recepción: dos colas con prioridad.
 // Política de la clínica: las urgencias se atienden antes que cualquier consulta general;
 // dentro de cada tipo se respeta el orden de llegada (cada cola es FIFO).
-const Cola = require("./Cola");
+const Cola = require("../estructuras/Cola");
 
 class Recepcion {
     constructor() {

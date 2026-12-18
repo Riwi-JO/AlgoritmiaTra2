@@ -213,7 +213,7 @@ dos fechas. Total: 32 comprobaciones, todas OK.
 - `src/datosClinicos.js`: las 8 atenciones de la tabla. `src/reporte.js` carga los datos y muestra, por mascota, su historial
   en orden cronológico, su número de atenciones, su costo total y su última vacunación.
 
-### Resultado de `node src/reporte.js`
+### Resultado de `node src/dominio/reporte.js`
 | Mascota | Atenciones | Costo total | Última vacunación |
 | :--- | :---: | ---: | :--- |
 | Lola (gata) | 3 | $275.000 | 02/02 |
@@ -239,7 +239,7 @@ arreglo gana cuando se necesita saltar directo a una posición. Para eliminar un
 O(n) porque primero hay que encontrarlo.
 
 ### Criterios de cumplimiento
-- `node src/reporte.js` muestra los tres historiales en orden cronológico con sus totales: Lola $275.000, Toby $265.000, Mía $280.000.
+- `node src/dominio/reporte.js` muestra los tres historiales en orden cronológico con sus totales: Lola $275.000, Toby $265.000, Mía $280.000.
 - La última vacunación se obtiene con `buscar`, no con índices (`pruebas/registro.js`: 13 comprobaciones OK).
 - El README explica cómo ejecutar el proyecto.
 
@@ -337,7 +337,7 @@ Esperas = hora de atención - hora de llegada:
 
 Promedio urgencias = (10 + 15 + 0) / 3 = **8,33 min**. Promedio generales = (0 + 75 + 80 + 80) / 4 = **58,75 min**.
 
-### Simulación (`node src/simulacion.js`)
+### Simulación (`node src/dominio/simulacion.js`)
 Recorre el tiempo por eventos: en cada paso entran a la sala todos los que ya llegaron (`horaLlegada <= reloj`); si no hay
 nadie esperando, el reloj salta a la próxima llegada; si hay alguien, se llama al siguiente y el reloj avanza 20 minutos.
 Las horas se manejan en minutos desde las 00:00 (8:05 = 485). Muestra la hora de llegada, la de atención y los minutos
@@ -424,7 +424,7 @@ Total: 29 comprobaciones OK.
 
 ## 8. Patitas v0.2: la recepción completa (MiniReto 8)
 
-### Qué se integró (`node src/simulacion.js`)
+### Qué se integró (`node src/dominio/simulacion.js`)
 - Cada atención terminada se registra en el historial de la mascota **a través del `Editor`** (que a su vez usa
   `RegistroClinico` y `ListaEnlazada`).
 - **Error simulado de la recepcionista:** al terminar la atención de Kira (8:40) se registra por equivocación en el
@@ -629,3 +629,36 @@ queda intacta después del error. El motor **no** optimiza la recursión de cola
 
 Regla práctica: la recursión es excelente para estructuras jerárquicas con profundidad pequeña (el catálogo tiene 3 niveles), pero
 para recorrer secuencias que pueden crecer sin límite se usa un ciclo.
+
+---
+
+## 12. Patitas v1.0: cierre (MiniReto 12)
+
+### Reorganización
+Con `git mv` (para conservar el historial de cada archivo) se separó el código en dos carpetas:
+
+- `src/estructuras/`: `Nodo`, `ListaEnlazada`, `Cola`, `Pila`. Son genéricas: no saben nada de mascotas.
+- `src/dominio/`: `RegistroClinico`, `Recepcion`, `Editor`, `catalogo`, `datosClinicos`, `simulacion`, `reporte`. Usan las estructuras.
+
+La regla es que **dominio usa estructuras, y nunca al revés**. Se corrigieron todos los `require` (de `./Pila` a `../estructuras/Pila`, etc.) y
+las pruebas. Después de mover se volvieron a ejecutar las 11 baterías de pruebas, y todas pasaron igual que antes (sin cambios de comportamiento).
+Las rutas de ejecución que se mencionan en los apartados anteriores de esta bitácora (`node src/reporte.js`) pasaron a ser `node src/dominio/reporte.js`.
+
+### Demo y pruebas
+- `node demo.js`: cinco secciones numeradas: 1) historiales (lista), 2) sala de espera (colas), 3) simulación y deshacer / rehacer (pilas),
+  4) catálogo recursivo y 5) recursión sobre la lista y su límite.
+- `node pruebas/todo.js`: ejecuta todas las baterías y escribe `OK` o `FALLA` por archivo: **11 baterías OK, 191 comprobaciones**. Falla con código de salida 1 si alguna falla.
+  No incluye `comparacionCola.js` por ser una medición de más de un minuto.
+
+### Qué aprendí en estas tres semanas de ejercicios
+| Tema | Idea principal |
+| :--- | :--- |
+| Lista enlazada | Insertar al principio o al final es O(1) con `cabeza` y `cola`; para eliminar hace falta guardar el nodo **anterior**. Los casos borde (lista vacía, un solo nodo, la cola) son donde se rompen. |
+| Cola | Con dos referencias (`frente`, `final`) todo es O(1); un arreglo con `shift` es O(n) y con 100.000 turnos tardó 54 s contra 74 ms. |
+| Pila | Cada acción se guarda con lo necesario para revertirla; una acción nueva debe vaciar la pila de rehacer. |
+| Recursión | Se diseña con caso base, reducción y combinación **antes** de programar; el descuento va fuera de la recursión. |
+| Límites | La recursión gasta pila (O(n)); sobre secuencias largas se usa un ciclo. |
+| Probar | Las pruebas también se equivocan: dos veces el error estaba en mi cuenta manual y no en el código (la espera de Simón y los totales del catálogo); la solución fue rehacer la cuenta, no ajustar el código. |
+
+### Estado final
+Los 12 MiniRetos están completos, con un commit por cada uno, y las versiones **v0.1** (MiniReto 4), **v0.2** (MiniReto 8) y **v1.0** (MiniReto 12) etiquetadas.

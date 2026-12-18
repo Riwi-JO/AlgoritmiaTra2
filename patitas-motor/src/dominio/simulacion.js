@@ -1,6 +1,6 @@
 // Simulación por eventos de la mañana del sábado (MiniReto 6).
 // Un solo consultorio; cada atención dura 20 minutos. Las horas se manejan en MINUTOS desde las 00:00.
-// Ejecuta con:  node src/simulacion.js
+// Ejecuta con:  node src/dominio/simulacion.js
 const Recepcion = require("./Recepcion");
 const RegistroClinico = require("./RegistroClinico");
 const Editor = require("./Editor");

@@ -1,6 +1,6 @@
 // MiniReto 10: búsquedas, rutas, paquetes y rangos sobre el catálogo.
 // Ejecuta con:  node pruebas/busquedas.js
-const { catalogo, buscarServicio, rutaDeServicio, sumaServicios, precioPaquete, serviciosEnRango } = require("../src/catalogo");
+const { catalogo, buscarServicio, rutaDeServicio, sumaServicios, precioPaquete, serviciosEnRango } = require("../src/dominio/catalogo");
 const { comprobar, iguales, resumen } = require("./ayudas");
 
 const categoria = (cat, nombre) => (cat.nombre === nombre ? cat : cat.subcategorias.map((s) => categoria(s, nombre)).find((x) => x) || null);

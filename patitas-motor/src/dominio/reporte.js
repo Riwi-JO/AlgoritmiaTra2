@@ -1,5 +1,5 @@
 // Reporte de historiales de Patitas v0.1.
-// Ejecuta con:  node src/reporte.js
+// Ejecuta con:  node src/dominio/reporte.js
 const RegistroClinico = require("./RegistroClinico");
 const atenciones = require("./datosClinicos");
 

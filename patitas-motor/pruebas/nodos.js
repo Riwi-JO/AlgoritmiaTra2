@@ -1,6 +1,6 @@
 // MiniReto 1: tres nodos enlazados a mano con el historial de Lola, una gata de 4 años.
 // Ejecuta con:  node pruebas/nodos.js
-const Nodo = require("../src/Nodo");
+const Nodo = require("../src/estructuras/Nodo");
 
 const pesos = (valor) => "$" + valor.toLocaleString("es-CO");
 

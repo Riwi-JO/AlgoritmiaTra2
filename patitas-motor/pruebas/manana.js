@@ -1,7 +1,7 @@
 // MiniReto 8: la mañana completa (colas + listas + editor) sin errores.
 // Ejecuta con:  node pruebas/manana.js
-const Recepcion = require("../src/Recepcion");
-const { mananaCompleta } = require("../src/simulacion");
+const Recepcion = require("../src/dominio/Recepcion");
+const { mananaCompleta } = require("../src/dominio/simulacion");
 const { comprobar, verificarLista, resumen } = require("./ayudas");
 
 const mensajes = [];

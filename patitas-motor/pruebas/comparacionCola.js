@@ -1,6 +1,6 @@
 // MiniReto 5: Cola con nodos vs. arreglo con push y shift, con 100.000 turnos.
 // Ejecuta con:  node pruebas/comparacionCola.js
-const Cola = require("../src/Cola");
+const Cola = require("../src/estructuras/Cola");
 
 const N = 100000;
 const turno = (i) => ({ mascota: "M" + i, tutor: "T" + i, horaLlegada: i, motivo: "Control" });

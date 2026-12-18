@@ -1,7 +1,7 @@
 // Registro clínico: guarda un historial (ListaEnlazada) por mascota.
 // Usa un Map donde la clave es el nombre de la mascota.
 // (Composición: RegistroClinico USA ListaEnlazada, no hereda de ella.)
-const ListaEnlazada = require("./ListaEnlazada");
+const ListaEnlazada = require("../estructuras/ListaEnlazada");
 
 class RegistroClinico {
     constructor() {

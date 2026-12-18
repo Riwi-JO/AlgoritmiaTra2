@@ -1,6 +1,6 @@
 // MiniReto 11: recursión sobre la lista enlazada y el límite de la pila de llamadas.
 // Ejecuta con:  node pruebas/recursionLista.js
-const ListaEnlazada = require("../src/ListaEnlazada");
+const ListaEnlazada = require("../src/estructuras/ListaEnlazada");
 const { comprobar, iguales, resumen } = require("./ayudas");
 
 function listaDe(n) {
