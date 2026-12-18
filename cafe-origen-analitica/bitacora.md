@@ -562,3 +562,86 @@ ID 5). Devuelve `null` si todos repiten o si no hay ventas.
 | `comboRegalo` | **O(n)** | O(n) | Un recorrido; `has` y `set` del `Map` cuestan O(1). |
 | `productoEstrellaPorCiudad` | **O(n)** | O(c · p) | Un recorrido para contar y luego se recorren las frecuencias, que son a lo sumo n. |
 | `primerClienteUnico` | **O(n)** | O(n) | Dos recorridos (2n = O(n)) y un `Map` con un cliente por clave. |
+
+---
+
+## 13. La mejor racha y el presupuesto exacto (MiniReto 11)
+
+Código en `src/ventana.js`. Pruebas: `node src/probarVentana.js`.
+
+### Mejor semana: ventana deslizante
+- **Fuerza bruta** (`mejorSemanaBruta`): para cada bloque de k días vuelve a sumar los k días desde cero. Hay n-k+1
+  bloques y cada uno cuesta k: **O(n · k)** (si k crece con los datos, O(n²)).
+- **Ventana deslizante** (`mejorSemana`): suma la primera ventana una vez; al avanzar un día **suma el que entra y resta el
+  que sale**. Cada día entra y sale una vez: **O(n)**, memoria O(1).
+- Casos borde: `k` mayor que el número de días, `k <= 0` o arreglo vacío devuelven `null`; `k` igual al número de días
+  produce una sola ventana.
+
+### Las tres primeras posiciones de la ventana (k = 7, septiembre, en miles de pesos)
+```
+Días:    1    2    3    4    5    6    7    8    9   10  ...
+Valor: 320  410  280  390  510  620  700  300  290  450  ...
+
+Posición 1: [320  410  280  390  510  620  700] 300  290  450      total = 3.230
+             días 1 a 7
+
+Posición 2:  320 [410  280  390  510  620  700  300] 290  450      total = 3.230 - 320 + 300 = 3.210
+                  días 2 a 8        (sale el día 1, entra el día 8)
+
+Posición 3:  320  410 [280  390  510  620  700  300  290] 450      total = 3.210 - 410 + 290 = 3.090
+                       días 3 a 9   (sale el día 2, entra el día 9)
+```
+
+**Resultado:** la mejor semana de septiembre empieza el **día 24** (días 24 a 30: 440 + 500 + 590 + 650 + 720 + 400 + 370)
+con un total de **3.670 (miles de pesos), es decir $ 3.670.000**. Es la semana con la que conviene comparar la estrategia
+de diciembre.
+
+### Verificación y tiempos
+Las dos versiones coinciden con los datos de septiembre y con 100.000 días aleatorios (k = 7 y k = 1000).
+
+| 100.000 días | Fuerza bruta | Ventana deslizante |
+| :--- | ---: | ---: |
+| k = 7    | 8,51 ms   | 1,41 ms |
+| k = 1000 | 283,25 ms | 1,57 ms |
+
+La ventana deslizante casi no cambia con k (hace el mismo trabajo para cualquier tamaño de ventana); la fuerza bruta crece con k.
+
+### Par más cercano al presupuesto: dos punteros
+`parMasCercano(productos, presupuesto)` ordena una **copia** del catálogo por precio (de menor a mayor) y usa dos punteros desde
+los extremos: `izquierda` en el más barato, `derecha` en el más caro.
+
+- Si `suma > presupuesto`: el producto de la derecha es demasiado caro para cualquier pareja con el de la izquierda (o con
+  los más caros todavía), así que **`derecha--`**.
+- Si `suma <= presupuesto`: es un candidato; si mejora la mejor suma se guarda. Para buscar algo más cercano al presupuesto
+  hay que sumar un precio mayor, así que **`izquierda++`**. Si la suma es exactamente el presupuesto se termina.
+
+### Traza de los punteros para 100.000
+Precios ordenados: `[18, 26, 35, 42, 45, 79, 95, 120]` (miles). Posiciones 0 a 7.
+
+| Paso | izq (precio) | der (precio) | Suma | Decisión | Mejor hasta ahora |
+| :---: | :---: | :---: | ---: | :--- | ---: |
+| 1 | 0 (18) | 7 (120) | 138 | > 100: el 120 no cabe con nadie; `der--` | - |
+| 2 | 0 (18) | 6 (95)  | 113 | > 100: el 95 no cabe ni con el más barato; `der--` | - |
+| 3 | 0 (18) | 5 (79)  | 97  | ≤ 100: candidato; `izq++` para acercarse | **97** (Filtros + Huila 1 kg) |
+| 4 | 1 (26) | 5 (79)  | 105 | > 100: `der--` | 97 |
+| 5 | 1 (26) | 4 (45)  | 71  | ≤ 100 pero no mejora; `izq++` | 97 |
+| 6 | 2 (35) | 4 (45)  | 80  | ≤ 100 pero no mejora; `izq++` | 97 |
+| 7 | 3 (42) | 4 (45)  | 87  | ≤ 100 pero no mejora; `izq++` | 97 |
+| 8 | 4 = 4  | -       | -   | los punteros se cruzan: fin | **97.000** |
+
+### Pruebas
+| Presupuesto | Resultado |
+| ---: | :--- |
+| 100.000 | Filtros de papel x100 + Origen Huila 1 kg = 97.000 |
+| 140.000 | Origen Sierra 500 g + Prensa francesa = 140.000 (exacto) |
+| 40.000 | `null`: el par más barato (18.000 + 26.000) cuesta 44.000 |
+
+También se comparó con una fuerza bruta de pares para presupuestos de 0 a 250.000 (de 1.000 en 1.000): coinciden todos.
+El resultado nunca supera el presupuesto.
+
+### Complejidades
+| Función | Tiempo | Memoria | Justificación |
+| :--- | :---: | :---: | :--- |
+| `mejorSemanaBruta` | O(n · k) | O(1) | Para cada bloque se suman k días desde cero. |
+| `mejorSemana` | **O(n)** | O(1) | Un recorrido; cada día entra y sale una vez de la ventana. |
+| `parMasCercano` | **O(n log n)** | O(n) | El `sort` cuesta O(n log n); el recorrido con dos punteros solo O(n); la copia ocupa O(n). El ordenamiento domina. |
