@@ -74,13 +74,37 @@ function ventasPorCiudad(ventas, ciudad) {
     return totalCiudad;
 }
 
+// -------------------------------- métodos de arreglo (MiniReto 3)
+
+function valorVentasM(ventas) {
+    return ventas.map((i) => valorVenta(i));
+}
+
+function totalVendidoM(ventas) {
+    return ventas.reduce((suma, i) => suma + valorVenta(i), 0);
+}
+
+function unidadesVendidasM(ventas) {
+    return ventas.reduce((suma, i) => suma + i.cantidad, 0);
+}
+
+function ventasPorCiudadM(ventas, ciudad) {
+    return ventas
+        .filter((i) => i.ciudad.toLowerCase().trim() === ciudad.toLowerCase().trim())
+        .reduce((suma, i) => suma + valorVenta(i), 0);
+}
+
 module.exports = {
     valorVenta,
     valorVentas,
+    valorVentasM,
     totalVendido,
+    totalVendidoM,
     unidadesVendidas,
     UnidadesVendidas: unidadesVendidas, // alias con el nombre que usaba la v0.1
+    unidadesVendidasM,
     ventaMayor,
     ticketPromedio,
-    ventasPorCiudad
+    ventasPorCiudad,
+    ventasPorCiudadM
 };

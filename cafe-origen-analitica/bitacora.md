@@ -154,3 +154,33 @@ El resultado a mano (**356000**) coincide con el del programa.
 
 ---
 
+## 4. Del ciclo al método: preguntas de transformación y agrupación (MiniReto 3)
+Cada indicador se hizo de las dos formas: con ciclos y con métodos de arreglo. `src/verificar.js` ejecuta las dos
+versiones con los mismos datos y muestra `OK` o `DIFERENTE` para cada par.
+
+- **¿Qué filtro? (`.filter`)**:
+    En `ventasPorCiudadM` filtro las ventas de la ciudad pedida (con texto normalizado) antes de sumar.
+- **¿Qué transformo? (`.map`)**:
+    En `valorVentasM` transformo cada venta en `cantidad * precio`; el arreglo resultante tiene el mismo tamaño.
+- **¿Qué reduzco / acumulo? (`.reduce`)**:
+    Reduzco muchos registros a un solo dato: el total, las unidades, o un diccionario por ciudad o producto.
+    El valor inicial siempre se indica (`0` o `{}`) y la función debe devolver el acumulador en cada vuelta.
+- **¿Cómo agrupo en un diccionario?**:
+    `diccionario[clave] = (diccionario[clave] || 0) + valor`, con la clave normalizada.
+- **¿Cómo ordeno sin modificar el arreglo original? (`.sort`)**:
+    `sort` modifica el arreglo sobre el que se llama. Por eso ordeno el arreglo nuevo que crea `Object.entries`
+    (o una copia con `[...arreglo]`). También existe `toSorted`, que devuelve un arreglo nuevo.
+
+### Relación de cada función con las cinco preguntas de la sesión
+
+| Función | ¿Qué recorro? | ¿Qué filtro? | ¿Qué transformo? | ¿Qué acumulo? | ¿Cómo agrupo? |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `totalVendidoM` | todas las ventas | nada | cada venta a su valor | suma de valores | no agrupa |
+| `unidadesVendidasM` | todas las ventas | nada | nada | suma de `cantidad` | no agrupa |
+| `ventasPorCiudadM` | todas las ventas | las de la ciudad | cada venta a su valor | suma de valores | no agrupa |
+| `totalPorCiudad(M)` | todas las ventas | nada | cada venta a su valor | suma por ciudad | clave = ciudad normalizada |
+| `unidadesPorProducto(M)` | todas las ventas | nada | nada | suma de `cantidad` por producto | clave = producto normalizado |
+| `topProductosPorValor(M)` | todas las ventas, luego las entradas del diccionario | se descarta lo que pasa del puesto k (`slice`) | venta a valor | suma de valor por producto | clave = producto; luego `sort` descendente |
+
+---
+
