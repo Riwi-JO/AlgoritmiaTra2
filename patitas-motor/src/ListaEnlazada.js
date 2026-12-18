@@ -51,6 +51,63 @@ class ListaEnlazada {
         return arreglo;
     }
 
+    // Devuelve el PRIMER dato que cumple la condición, o null si no existe. O(n).
+    buscar(condicion) {
+        let actual = this.cabeza;
+        while (actual !== null) {
+            if (condicion(actual.dato)) {
+                return actual.dato;
+            }
+            actual = actual.siguiente;
+        }
+        return null;
+    }
+
+    // Inserta `dato` justo DESPUÉS del primer nodo que cumpla la condición.
+    // Devuelve true si insertó y false si no encontró ningún nodo (la lista no cambia). O(n).
+    insertarDespuesDe(condicion, dato) {
+        let actual = this.cabeza;
+        while (actual !== null) {
+            if (condicion(actual.dato)) {
+                const nuevo = new Nodo(dato);
+                nuevo.siguiente = actual.siguiente;  // 1) el nuevo apunta a lo que seguía
+                actual.siguiente = nuevo;            // 2) el encontrado apunta al nuevo
+                if (actual === this.cola) {
+                    this.cola = nuevo;               // si insertamos después de la cola, hay cola nueva
+                }
+                this.tamanio++;
+                return true;
+            }
+            actual = actual.siguiente;
+        }
+        return false;
+    }
+
+    // Elimina el PRIMER nodo que cumpla la condición y devuelve su dato (o null si no existe).
+    // Recorre con dos referencias: `anterior` y `actual`. O(n).
+    eliminar(condicion) {
+        let anterior = null;
+        let actual = this.cabeza;
+        while (actual !== null) {
+            if (condicion(actual.dato)) {
+                if (anterior === null) {
+                    this.cabeza = actual.siguiente;      // se elimina la cabeza
+                } else {
+                    anterior.siguiente = actual.siguiente; // se salta el nodo
+                }
+                if (actual === this.cola) {
+                    this.cola = anterior;                // se elimina la cola: la cola pasa a ser el anterior
+                }                                        // (null si era el único nodo)
+                actual.siguiente = null;                 // se desconecta el nodo eliminado
+                this.tamanio--;
+                return actual.dato;
+            }
+            anterior = actual;
+            actual = actual.siguiente;
+        }
+        return null;
+    }
+
     // O(1)
     estaVacia() {
         return this.cabeza === null;

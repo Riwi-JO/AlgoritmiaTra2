@@ -135,3 +135,67 @@ Se prueban los seis casos del dibujo y, **después de cada operación**, `verifi
 4. `cola` es de verdad el último nodo (`cola.siguiente === null` y es el nodo al que se llega caminando).
 
 Además, con un solo elemento `cabeza === cola` (el mismo nodo). Resultado: las 15 comprobaciones dan OK.
+
+---
+
+## 3. Corregir el historial sin romper la cadena (MiniReto 3)
+
+Nuevas operaciones en `ListaEnlazada`: `buscar(condicion)`, `insertarDespuesDe(condicion, dato)` y `eliminar(condicion)`.
+La condición es una **función** que recibe un dato y devuelve `true` o `false` (por ejemplo `(a) => a.motivo === "Vacunación anual"`).
+
+### Dibujos previos de la eliminación (los tres casos)
+
+Para eliminar hace falta recorrer con **dos referencias**: `anterior` (el nodo de atrás) y `actual` (el candidato).
+Sin `anterior` no habría forma de "saltarse" al nodo eliminado, porque el nodo solo conoce al que viene después.
+
+```
+1) Eliminar la CABEZA            anterior = null, actual = A
+   Antes:   cabeza → [A]──▶[B]──▶[C | null] ← cola
+   Cambio:  cabeza = actual.siguiente        (cabeza pasa de A a B)
+   Después: cabeza → [B]──▶[C | null] ← cola      ([A] queda desconectado)
+   * Si A era el ÚNICO nodo: cabeza = null y además cola = anterior = null.
+
+2) Eliminar un nodo INTERMEDIO   anterior = A, actual = B
+   Antes:   cabeza → [A]──▶[B]──▶[C | null] ← cola
+   Cambio:  anterior.siguiente = actual.siguiente     (A ahora apunta a C, saltándose B)
+   Después: cabeza → [A]──▶[C | null] ← cola          (cabeza y cola no cambian)
+
+3) Eliminar la COLA              anterior = B, actual = C
+   Antes:   cabeza → [A]──▶[B]──▶[C | null] ← cola
+   Cambio:  anterior.siguiente = actual.siguiente     (B.siguiente = null)
+            cola = anterior                           (la cola pasa a ser B)
+   Después: cabeza → [A]──▶[B | null] ← cola
+```
+
+### Complejidad de cada operación
+
+| Operación | Mejor caso | Peor caso | Por qué |
+| :--- | :---: | :---: | :--- |
+| `buscar(condicion)` | O(1) (está en la cabeza) | **O(n)** | Recorre hasta encontrarlo o llegar al final. |
+| `insertarDespuesDe(condicion, dato)` | O(1) | **O(n)** | Buscar el nodo cuesta O(n); enlazar el nuevo son 2 asignaciones, O(1). |
+| `eliminar(condicion)` | O(1) (cabeza) | **O(n)** | Buscar el nodo cuesta O(n); desconectarlo es O(1). |
+| `agregarAlFinal` / `agregarAlInicio` | O(1) | O(1) | Ya vistas en el MiniReto 2. |
+
+### ¿Por qué eliminar la cola en una lista simplemente enlazada requiere recorrerla?
+Para eliminar la cola hay que dejar a su **nodo anterior** como la nueva cola y ponerle `siguiente = null`. Pero cada nodo
+solo guarda una flecha hacia **adelante**: desde la cola no se puede "retroceder" al anterior. La única forma de llegar a
+él es caminar desde la cabeza hasta el penúltimo nodo, que cuesta O(n). Aunque la lista guarda la referencia `cola`,
+ésta solo ayuda para **agregar** al final (O(1)) y no para eliminar. Para eliminar la cola en O(1) haría falta una lista
+**doblemente enlazada** (cada nodo con una flecha `anterior`).
+
+### Pruebas de casos borde (`node pruebas/casosBorde.js`)
+Después de **cada** prueba se verifica con `verificarLista` que `cabeza`, `cola` y `tamanio` son correctos (y que no quedan
+nodos inalcanzables ni un tamaño equivocado).
+
+| # | Caso | Resultado esperado | Resultado |
+| :---: | :--- | :--- | :---: |
+| 1 | `eliminar` en lista **vacía** | devuelve `null`, la lista sigue vacía | OK |
+| 2 | `eliminar` el **único** nodo | devuelve el dato; `cabeza` y `cola` quedan en `null`; se puede volver a agregar | OK |
+| 3 | `eliminar` la **cabeza** | la cabeza pasa al segundo nodo | OK |
+| 4 | `eliminar` la **cola** | la nueva cola es el penúltimo y su `siguiente` es `null`; `agregarAlFinal` sigue funcionando | OK |
+| 5 | `eliminar` algo que **no existe** | devuelve `null` y no modifica la lista | OK |
+| 6 | `insertarDespuesDe` la **cola** | el nuevo nodo pasa a ser la cola | OK |
+
+También se prueban: eliminar un nodo intermedio, eliminar solo la primera coincidencia, buscar con dos coincidencias
+(devuelve la primera) y la secuencia del caso real: un duplicado eliminado y una atención olvidada insertada entre
+dos fechas. Total: 32 comprobaciones, todas OK.
