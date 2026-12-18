@@ -419,3 +419,47 @@ Los ocho pasos coinciden con lo esperado:
 Después de cada paso se verificó con `verificarLista` que `cabeza`, `cola` y `tamanio` de la lista son correctos. También se probó
 deshacer la eliminación de un nodo del medio y de la cola (la cola vuelve a ser C), y deshacer/rehacer con las pilas vacías.
 Total: 29 comprobaciones OK.
+
+---
+
+## 8. Patitas v0.2: la recepción completa (MiniReto 8)
+
+### Qué se integró (`node src/simulacion.js`)
+- Cada atención terminada se registra en el historial de la mascota **a través del `Editor`** (que a su vez usa
+  `RegistroClinico` y `ListaEnlazada`).
+- **Error simulado de la recepcionista:** al terminar la atención de Kira (8:40) se registra por equivocación en el
+  historial de **Luna**. La simulación lo detecta (el historial de Luna pasa a tener 2 atenciones y debería tener 1), lo corrige
+  con `deshacer()` y luego registra la atención en el historial correcto. Como `agregar` vacía la pila de rehacer,
+  el registro equivocado ya no se puede rehacer.
+- Reporte final: orden, horas y esperas de la mañana, y el historial actualizado de las siete mascotas.
+- **Validación de seguridad:** `Recepcion.llamarSiguienteSeguro()` con la sala vacía muestra un mensaje y devuelve `null`
+  (y `llamarSiguiente()` también devuelve `null` sin fallar).
+- Los datos de la tabla del sábado no traen el nombre del tutor, el veterinario ni el costo: se registran como
+  `"Tutor de <mascota>"`, `"Por asignar"` y `$0`.
+
+### Pruebas (`node pruebas/manana.js`)
+Las siete atenciones quedan en los historiales correctos (una por mascota, la suya), Luna no conserva la atención de Kira, todas las
+listas mantienen `cabeza`, `cola` y `tamanio` correctos, y llamar con la sala vacía no falla.
+
+### Tabla de estructuras del motor (v0.2)
+
+| Estructura | Principio | Uso en Patitas | Operaciones principales y complejidad |
+| :--- | :---: | :--- | :--- |
+| `Nodo` | (pieza base) | Es el eslabón de la lista, la cola y la pila. | crear: O(1) |
+| `ListaEnlazada` | **Secuencial** | Historial clínico de cada mascota, en orden cronológico. | `agregarAlFinal` O(1), `agregarAlInicio` O(1), `buscar` O(n), `insertarDespuesDe` O(n), `eliminar` O(n), `recorrer` O(n) |
+| `Cola` | **FIFO** | Sala de espera: dos colas (urgencias y generales). | `encolar` O(1), `desencolar` O(1), `verFrente` O(1) |
+| `Pila` | **LIFO** | Pilas de deshacer y de rehacer del editor. | `apilar` O(1), `desapilar` O(1), `verTope` O(1), `vaciar` O(1) |
+| `RegistroClinico` | Índice (`Map`) de listas | Un historial por mascota. | `registrarAtencion` O(1), `obtenerHistorial` O(1), `costoTotal` O(n) |
+| `Recepcion` | FIFO con prioridad (2 colas) | Urgencias antes que generales, por orden de llegada. | `registrarLlegada` O(1), `llamarSiguiente` O(1) |
+| `Editor` | LIFO (dos pilas) | Corrige errores de registro. | `agregar` O(1), `eliminar` O(n), `deshacer` O(1)* / O(n), `rehacer` O(1)* / O(n) |
+
+\* `deshacer` y `rehacer` tocan las pilas en O(1); revertir o reaplicar la acción cuesta O(1) si es agregar al final y O(n) si hay
+que buscar el nodo en la lista (quitar una atención por identidad o reinsertarla en su posición).
+
+### Resumen del día 2
+| Reto | Qué construí | Estructura | Por qué |
+| :---: | :--- | :--- | :--- |
+| 5 | La sala de espera | `Cola` | El primero que llega es el primero que sale; `shift` de un arreglo cuesta O(n). |
+| 6 | Urgencias primero | Dos `Cola` | Cada tipo conserva su orden de llegada y las urgencias pasan primero. |
+| 7 | Deshacer y rehacer | Dos `Pila` | Lo último que se hizo es lo primero que se deshace. |
+| 8 | La recepción completa | Todas juntas | Cada estructura resuelve la parte para la que es natural. |

@@ -26,6 +26,15 @@ class Recepcion {
         return this.generales.desencolar(); // devuelve null si también está vacía
     }
 
+    // Igual que llamarSiguiente, pero con la sala vacía MUESTRA un mensaje y devuelve null (no falla).
+    llamarSiguienteSeguro(mostrar = console.log) {
+        if (this.salaVacia()) {
+            mostrar("  [aviso] No hay nadie esperando en la sala: no se puede llamar a un siguiente turno.");
+            return null;
+        }
+        return this.llamarSiguiente();
+    }
+
     // Cuántos esperan en total
     esperando() {
         return this.urgencias.tamanio() + this.generales.tamanio();

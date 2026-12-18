@@ -2,6 +2,8 @@
 // Un solo consultorio; cada atención dura 20 minutos. Las horas se manejan en MINUTOS desde las 00:00.
 // Ejecuta con:  node src/simulacion.js
 const Recepcion = require("./Recepcion");
+const RegistroClinico = require("./RegistroClinico");
+const Editor = require("./Editor");
 
 // "8:05" -> 485
 function aMinutos(hora) {
@@ -76,8 +78,55 @@ function imprimirReporte(atendidos) {
     console.log("Espera promedio de generales: " + promedioEspera(atendidos, "General").toFixed(2) + " min");
 }
 
-module.exports = { simular, llegadas, aMinutos, aHora, promedioEspera, imprimirReporte };
+// Mañana completa (MiniReto 8): atiende con la política de urgencias, registra cada atención en el
+// historial de la mascota A TRAVÉS DEL EDITOR, y simula un error de la recepcionista que se corrige con deshacer.
+function mananaCompleta(mostrar = console.log) {
+    const registro = new RegistroClinico();
+    const editor = new Editor(registro);
+
+    const atendidos = simular(llegadas, {
+        alAtender: (a) => {
+            const atencion = { fecha: "Sábado " + aHora(a.horaAtencion), motivo: a.motivo, veterinario: "Por asignar", costo: 0 };
+
+            if (a.mascota === "Kira") {
+                // Error: la recepcionista registra la atención de Kira en el historial de Luna
+                const destinoEquivocado = "Luna";
+                editor.agregar(destinoEquivocado, atencion);
+                mostrar("  [error] la atención de Kira (" + a.motivo + ") se registró por equivocación en el historial de " + destinoEquivocado + ".");
+                const historial = registro.obtenerHistorial(destinoEquivocado);
+                if (destinoEquivocado !== a.mascota && historial.buscar((x) => x === atencion) !== null) {
+                    mostrar("  [detectado] el historial de " + destinoEquivocado + " ahora tiene " + historial.obtenerTamanio() + " atenciones, y solo debería tener 1.");
+                    editor.deshacer();
+                    mostrar("  [deshacer] se revirtió el registro: " + destinoEquivocado + " vuelve a tener " + historial.obtenerTamanio() + " atención.");
+                }
+            }
+            editor.agregar(a.mascota, atencion);
+            mostrar("  " + aHora(a.horaAtencion).padStart(5) + "  " + a.mascota + " pasa a consulta (" + a.tipo + ", espera " + a.espera + " min) -> registrada en su historial");
+        }
+    });
+    return { registro, editor, atendidos };
+}
+
+function imprimirHistoriales(registro) {
+    console.log("\nHISTORIAL ACTUALIZADO DE LAS MASCOTAS ATENDIDAS");
+    console.log("-".repeat(72));
+    for (const mascota of registro.mascotas()) {
+        const atenciones = registro.obtenerHistorial(mascota).aArreglo();
+        console.log(mascota.padEnd(8) + atenciones.map((x) => x.fecha + ": " + x.motivo).join(" | "));
+    }
+}
+
+module.exports = { simular, llegadas, aMinutos, aHora, promedioEspera, imprimirReporte, mananaCompleta, imprimirHistoriales };
 
 if (require.main === module) {
-    imprimirReporte(simular(llegadas));
+    console.log("SIMULACIÓN DE LA MAÑANA DEL SÁBADO\n");
+    const { registro, atendidos } = mananaCompleta();
+    console.log();
+    imprimirReporte(atendidos);
+    imprimirHistoriales(registro);
+
+    // Validación de seguridad: llamar al siguiente con la sala vacía no falla
+    console.log("\nIntento de llamar al siguiente con la sala vacía:");
+    const resultado = new Recepcion().llamarSiguienteSeguro();
+    console.log("  resultado:", resultado);
 }
