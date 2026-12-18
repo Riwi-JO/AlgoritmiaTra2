@@ -147,6 +147,46 @@ class ListaEnlazada {
         return true;
     }
 
+    // ------------------------------------------------------------------
+    // MiniReto 11: versiones RECURSIVAS (cada una usa una función auxiliar que recibe el nodo)
+    // ------------------------------------------------------------------
+
+    // Cuenta los nodos. Caso base: nodo null -> 0. Reducción: el resto de la lista. Combinación: 1 + resto.
+    contarRecursivo() {
+        const contar = (nodo) => (nodo === null ? 0 : 1 + contar(nodo.siguiente));
+        return contar(this.cabeza);
+    }
+
+    // Suma un valor numérico de cada dato (por ejemplo el costo). Caso base: null -> 0.
+    sumarRecursivo(obtenerValor) {
+        const sumar = (nodo) => (nodo === null ? 0 : obtenerValor(nodo.dato) + sumar(nodo.siguiente));
+        return sumar(this.cabeza);
+    }
+
+    // Busca el primer dato que cumple la condición. Caso base: null -> null, o lo encontré.
+    buscarRecursivo(condicion) {
+        const buscar = (nodo) => {
+            if (nodo === null) return null;
+            if (condicion(nodo.dato)) return nodo.dato;
+            return buscar(nodo.siguiente);
+        };
+        return buscar(this.cabeza);
+    }
+
+    // Datos en orden INVERSO (del último al primero). La recursión lo hace natural: se procesa
+    // el resto de la lista primero y el dato actual al volver. Caso base: null -> [].
+    aArregloInversoRecursivo() {
+        const inverso = (nodo) => (nodo === null ? [] : [...inverso(nodo.siguiente), nodo.dato]);
+        return inverso(this.cabeza);
+    }
+
+    // Equivalente ITERATIVO de contar (no consume pila de llamadas)
+    contarIterativo() {
+        let n = 0;
+        for (let actual = this.cabeza; actual !== null; actual = actual.siguiente) n++;
+        return n;
+    }
+
     // O(1)
     estaVacia() {
         return this.cabeza === null;

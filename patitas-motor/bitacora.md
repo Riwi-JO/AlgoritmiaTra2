@@ -583,3 +583,49 @@ Esterilización (630.000 * 0,9 = 567.000), Limpieza dental (150.000 * 0,9 = 135.
 Dos valores esperados de mi primera versión de las pruebas estaban mal por un error de suma mía (no de las funciones): el total del
 catálogo es 1.300.000 (no 1.585.000) y los servicios de hasta 100.000 son 4 (no 7). Verifiqué las cuentas a mano
 (390.000 en Consultas + 780.000 en Cirugías + 130.000 en Vacunas) y se corrigieron las pruebas, no el código.
+
+---
+
+## 11. Recursión sobre la lista enlazada (MiniReto 11)
+
+Una lista enlazada también es una estructura recursiva: **una lista es vacía (`null`) o es un nodo seguido de otra lista**.
+Se agregaron a `ListaEnlazada` cuatro métodos recursivos, cada uno con una función interna que recibe el nodo:
+
+| Método | Caso base | Reducción | Combinación |
+| :--- | :--- | :--- | :--- |
+| `contarRecursivo()` | `nodo === null` -> 0 | `nodo.siguiente` | `1 + contar(resto)` |
+| `sumarRecursivo(obtenerValor)` | `nodo === null` -> 0 | `nodo.siguiente` | `valor(nodo.dato) + sumar(resto)` |
+| `buscarRecursivo(condicion)` | `nodo === null` -> `null`, o el dato cumple (se devuelve) | `nodo.siguiente` | la respuesta del resto |
+| `aArregloInversoRecursivo()` | `nodo === null` -> `[]` | `nodo.siguiente` | `[...inverso(resto), nodo.dato]` |
+
+El orden inverso es lo que la recursión hace de forma natural: la lista es de un solo sentido, pero al volver de las llamadas
+se recorre del último al primero, sin necesidad de una segunda lista ni de un arreglo auxiliar.
+También se dejó `contarIterativo()` para comparar.
+
+### El límite de la pila de llamadas (`node pruebas/recursionLista.js`, 10 comprobaciones OK)
+Cada llamada recursiva deja un marco en la pila de llamadas hasta que las de más adentro terminan, así que la recursión gasta
+memoria de pila proporcional al largo de la lista (O(n)). La pila tiene un tamaño limitado:
+
+| Nodos | `contarRecursivo` | `contarIterativo` |
+| ---: | :--- | :---: |
+| 1.000 | OK | 1.000 |
+| 5.000 | OK | 5.000 |
+| 10.000 | OK | 10.000 |
+| 20.000 | **RangeError: Maximum call stack size exceeded** | 20.000 |
+| 50.000 | **RangeError** | 50.000 |
+| 100.000 | **RangeError** | 100.000 |
+
+(El umbral exacto depende de la versión de Node y del tamaño de cada marco; en esta máquina, con Node v26, el límite está entre 10.000 y 20.000 llamadas.)
+
+Con 100.000 nodos la versión recursiva falla con `RangeError: Maximum call stack size exceeded` y la iterativa sigue funcionando; la lista
+queda intacta después del error. El motor **no** optimiza la recursión de cola, así que no basta con escribirla "bien".
+
+### Cuándo conviene cada una
+| | Recursión | Iteración |
+| :--- | :--- | :--- |
+| Estructuras que son naturalmente anidadas (el catálogo de servicios, árboles) | **La mejor opción**: el código copia la forma de los datos y no necesita una pila propia. | Habría que manejar una pila a mano. |
+| Una lista larga de largo desconocido (historiales, 100.000 turnos) | Riesgo de desbordar la pila. | **La más segura**: memoria constante. |
+| Orden inverso o "al volver" | Muy corta. | Requiere una pila o un arreglo auxiliar. |
+
+Regla práctica: la recursión es excelente para estructuras jerárquicas con profundidad pequeña (el catálogo tiene 3 niveles), pero
+para recorrer secuencias que pueden crecer sin límite se usa un ciclo.
