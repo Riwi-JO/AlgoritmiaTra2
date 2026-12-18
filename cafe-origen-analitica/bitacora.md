@@ -507,3 +507,58 @@ La versión nueva gasta **memoria adicional O(n)**: el `Set` de vistos y el de r
 una entrada por cada cliente distinto, hasta n. La original usaba O(r) (solo la lista de recurrentes). Se paga más memoria
 para evitar buscar de nuevo: pasamos de O(n²) tiempo y O(r) espacio a **O(n) tiempo y O(n) espacio**. Para 100.000 ventas son
 unas decenas de miles de claves, una cantidad pequeña frente al ahorro de más de un minuto de cómputo.
+
+---
+
+## 12. Combos de regalo y frecuencias (MiniReto 10)
+
+Código en `src/catalogo.js` (el catálogo como arreglo de objetos) y `src/combos.js`. Pruebas: `node src/probarCombos.js`.
+
+### `comboRegalo`: el patrón del complemento
+- **Fuerza bruta** (`comboRegaloBruta`): dos ciclos que prueban todos los pares. Tiempo **O(n²)**, memoria O(1).
+- **Optimizada** (`comboRegalo`): un `Map` precio -> producto con los precios ya vistos. Para cada producto se pregunta
+  `vistos.has(valor - precio)`: si el complemento ya apareció, ahí está el par. Se recorre el catálogo **una sola vez**:
+  tiempo **O(n)**, memoria O(n). Se pregunta *antes* de guardar el producto, así nunca se empareja un producto consigo mismo.
+
+### Traza de la versión optimizada para 87.000
+| Paso | Producto | Precio | Complemento (87.000 - precio) | ¿Está en el Map? | Map después |
+| :---: | :--- | ---: | ---: | :---: | :--- |
+| 1 | Origen Nariño 250 g | 26.000 | 61.000 | no | {26000} |
+| 2 | Origen Huila 500 g  | 42.000 | 45.000 | no | {26000, 42000} |
+| 3 | Origen Sierra 500 g | 45.000 | 42.000 | **sí** (Origen Huila 500 g) | devuelve el par |
+
+Se detuvo en el paso 3 de 8: **Origen Huila 500 g + Origen Sierra 500 g**.
+
+### Pruebas
+| Valor | Resultado | Bruta = optimizada |
+| ---: | :--- | :---: |
+| 87.000 | Origen Huila 500 g + Origen Sierra 500 g | sí |
+| 61.000 | Origen Nariño 250 g + Taza de cerámica | sí |
+| 10.000 (sin combinación) | `null` | sí |
+| 1.000.000 (sin combinación) | `null` | sí |
+| catálogo vacío | `null` | - |
+
+### `productoEstrellaPorCiudad`: conteo de frecuencias
+Un `Map` por ciudad (ciudad normalizada -> `Map` producto -> veces). Cuenta solo ventas reales (`cantidad > 0`).
+**Regla de desempate:** si dos productos tienen las mismas apariciones, gana el que apareció primero en las ventas
+(el `Map` conserva el orden de inserción y solo se reemplaza al encontrar una frecuencia estrictamente mayor).
+
+| Ciudad | Producto estrella | Veces |
+| :--- | :--- | :---: |
+| Medellín | Origen Huila 500 g | 2 |
+| Bogotá | Origen Nariño 250 g | 3 |
+| Cali | Prensa francesa (empate 1-1 con Origen Sierra 500 g; la venta del ID 8 tiene cantidad 0 y no cuenta) | 1 |
+| Pereira | Origen Huila 500 g | 1 |
+
+### `primerClienteUnico`
+Primer recorrido: un `Map` cliente -> número de compras. Segundo recorrido: el primer cliente, en el orden de las ventas,
+cuyo conteo sea exactamente 1. Con los datos del Día 1 devuelve **C04** (C01, C02 y C03 repiten; C04 compró solo en el
+ID 5). Devuelve `null` si todos repiten o si no hay ventas.
+
+### Complejidades
+| Función | Tiempo | Memoria | Justificación |
+| :--- | :---: | :---: | :--- |
+| `comboRegaloBruta` | O(n²) | O(1) | Dos ciclos anidados que prueban n(n-1)/2 pares. |
+| `comboRegalo` | **O(n)** | O(n) | Un recorrido; `has` y `set` del `Map` cuestan O(1). |
+| `productoEstrellaPorCiudad` | **O(n)** | O(c · p) | Un recorrido para contar y luego se recorren las frecuencias, que son a lo sumo n. |
+| `primerClienteUnico` | **O(n)** | O(n) | Dos recorridos (2n = O(n)) y un `Map` con un cliente por clave. |
