@@ -1,2 +1,86 @@
 // Motor de analítica de Café Origen.
-// Aquí irán los indicadores del negocio (MiniReto 2 en adelante).
+// Todas las funciones reciben el arreglo como parámetro (no usan variables globales).
+
+//-------------------------------- Ciclos for (MiniReto 2)
+
+// Valor de UNA venta: cantidad * precio. Todas las demás funciones la usan.
+function valorVenta(venta) {
+    return venta.cantidad * venta.precio;
+}
+
+// Valor de todas las ventas: un arreglo del mismo tamaño que el original
+function valorVentas(ventas) {
+    const todasLasVentas = [];
+    for (const i of ventas) {
+        todasLasVentas.push(valorVenta(i));
+    }
+    return todasLasVentas;
+}
+
+// 1. Cuánto se vendió en total (acumulador). Arreglo vacío -> 0
+function totalVendido(ventas) {
+    let total = 0;
+    for (const i of ventas) {
+        total += valorVenta(i);
+    }
+    return total;
+}
+
+// 2. Cuántas unidades salieron (acumulador). Arreglo vacío -> 0
+function unidadesVendidas(ventas) {
+    let totalUnidades = 0;
+    for (const i of ventas) {
+        totalUnidades += i.cantidad;
+    }
+    return totalUnidades;
+}
+
+// 3. Cuál fue la venta más grande (máximo). Devuelve el REGISTRO completo.
+//    Arreglo vacío -> null (no existe una venta mayor)
+function ventaMayor(ventas) {
+    let mayor = null;
+    for (const i of ventas) {
+        if (mayor === null || valorVenta(i) > valorVenta(mayor)) {
+            mayor = i;
+        }
+    }
+    return mayor;
+}
+
+// 4. Cuánto gasta en promedio un cliente por compra (ticket promedio).
+//    Total vendido / número de ventas válidas (cantidad > 0).
+//    Sin ventas válidas -> 0 (nunca NaN)
+function ticketPromedio(ventas) {
+    let ventasValidas = 0;
+    for (const i of ventas) {
+        if (i.cantidad > 0) {
+            ventasValidas++;
+        }
+    }
+    if (ventasValidas === 0) {
+        return 0;
+    }
+    return totalVendido(ventas) / ventasValidas;
+}
+
+// 5. Total vendido en una ciudad. Ignora mayúsculas y espacios sobrantes.
+function ventasPorCiudad(ventas, ciudad) {
+    let totalCiudad = 0;
+    for (const i of ventas) {
+        if (i.ciudad.toLowerCase().trim() === ciudad.toLowerCase().trim()) {
+            totalCiudad += valorVenta(i);
+        }
+    }
+    return totalCiudad;
+}
+
+module.exports = {
+    valorVenta,
+    valorVentas,
+    totalVendido,
+    unidadesVendidas,
+    UnidadesVendidas: unidadesVendidas, // alias con el nombre que usaba la v0.1
+    ventaMayor,
+    ticketPromedio,
+    ventasPorCiudad
+};

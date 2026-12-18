@@ -47,3 +47,110 @@
 
 ---
 
+## 3. Patrones con ciclos manuales (MiniReto 2)
+
+### Plan en pseudocódigo (antes de programar)
+
+```
+valorVenta(venta):
+    devolver venta.cantidad * venta.precio
+
+totalVendido(ventas):                 // patrón ACUMULADOR
+    total = 0
+    para cada venta en ventas:
+        total = total + valorVenta(venta)
+    devolver total
+
+unidadesVendidas(ventas):             // patrón ACUMULADOR
+    unidades = 0
+    para cada venta en ventas:
+        unidades = unidades + venta.cantidad
+    devolver unidades
+
+ventaMayor(ventas):                   // patrón MÁXIMO
+    mayor = null
+    para cada venta en ventas:
+        si mayor es null o valorVenta(venta) > valorVenta(mayor):
+            mayor = venta
+    devolver mayor                    // el registro completo, no solo el valor
+
+ticketPromedio(ventas):               // CONTADOR + ACUMULADOR
+    validas = 0
+    para cada venta en ventas:
+        si venta.cantidad > 0: validas = validas + 1
+    si validas == 0: devolver 0
+    devolver totalVendido(ventas) / validas
+
+ventasPorCiudad(ventas, ciudad):      // ACUMULADOR con condición
+    total = 0
+    para cada venta en ventas:
+        si normalizar(venta.ciudad) == normalizar(ciudad):
+            total = total + valorVenta(venta)
+    devolver total
+```
+
+### ¿Qué devuelve cada función con el arreglo vacío? (decisión)
+
+| Función | Arreglo vacío | Por qué |
+| :--- | :---: | :--- |
+| `totalVendido` | `0` | El acumulador empieza en 0 y no se suma nada. |
+| `unidadesVendidas` | `0` | Igual que la anterior. |
+| `ventaMayor` | `null` | No existe una venta mayor; devolver un registro inventado sería mentir. |
+| `ticketPromedio` | `0` | Sin ventas válidas no se puede dividir: se devuelve 0 en vez de `NaN`. |
+| `ventasPorCiudad` | `0` | Ninguna venta suma. |
+
+### Pruebas con tres entradas (`node src/probarFunciones.js`)
+
+| Función | Completo (12 ventas) | Un elemento (ID 5) | Vacío |
+| :--- | :---: | :---: | :---: |
+| `totalVendido` | 985000 | 135000 | 0 |
+| `unidadesVendidas` | 21 | 3 | 0 |
+| `ventaMayor` | ID 10 (168000) | ID 5 (135000) | `null` |
+| `ticketPromedio` | 89545,45 | 135000 | 0 |
+| `ventasPorCiudad("Medellín")` | 356000 | 135000 | 0 |
+
+`ventasPorCiudad(ventas, "Medellín")` da 356000 porque incluye la venta del ID 5 escrita como `"medellín"`.
+
+### Traza de `valorVentas` (primeras 6 ventas)
+
+| Vuelta | cantidad | precio | Operación         | Resultado |
+| :---:  | :---:    | :---:  | :---              | :---:     |
+| 0      | -        | -      | -                 | -         |
+| 1      | 2        | 42000  | cantidad * precio | 84000     |
+| 2      | 1        | 26000  | cantidad * precio | 26000     |
+| 3      | 1        | 95000  | cantidad * precio | 95000     |
+| 4      | 1        | 42000  | cantidad * precio | 42000     |
+| 5      | 3        | 45000  | cantidad * precio | 135000    |
+| 6      | 2        | 26000  | cantidad * precio | 52000     |
+
+### Traza de `totalVendido` (usa los resultados de valorVentas, primeras 6 ventas)
+
+| Vuelta | valor de la venta | Operación        | Acumulado |
+| :---:  | :---:             | :---             | :---:     |
+| 0      | -                 | inicio           | 0         |
+| 1      | 84000             | 0 + 84000        | 84000     |
+| 2      | 26000             | 84000 + 26000    | 110000    |
+| 3      | 95000             | 110000 + 95000   | 205000    |
+| 4      | 42000             | 205000 + 42000   | 247000    |
+| 5      | 135000            | 247000 + 135000  | 382000    |
+| 6      | 52000             | 382000 + 52000   | 434000    |
+
+Con las 12 ventas el acumulador termina en **985000**, igual que el programa.
+
+### Traza de `ventasPorCiudad(ventas, "Medellín")`
+
+| ID | ciudad normalizada | ¿Es "medellín"? | Valor | Acumulado |
+| :---: | :--- | :---: | :---: | :---: |
+| 1  | medellín | sí | 84000  | 84000  |
+| 2  | bogotá   | no | -      | 84000  |
+| 3  | cali     | no | -      | 84000  |
+| 4  | medellín | sí | 42000  | 126000 |
+| 5  | medellín | sí (venía `"medellín"`) | 135000 | 261000 |
+| 6 a 10 | bogotá, bogotá, cali, cali, pereira | no | - | 261000 |
+| 11 | medellín | sí | 95000  | 356000 |
+| 12 | bogotá   | no | -      | 356000 |
+
+El resultado a mano (**356000**) coincide con el del programa.
+
+---
+
