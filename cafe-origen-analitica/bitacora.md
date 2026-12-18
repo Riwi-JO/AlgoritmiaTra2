@@ -284,3 +284,71 @@ Cada vez que n se multiplica por 10, las tres funciones lineales hacen exactamen
 **Conclusión del MiniReto 5:** ninguna de las tres funciones de negocio se rompe con 100.000 ventas, porque el
 trabajo crece al mismo ritmo que los datos. Sirven de línea base para encontrar la función que sí crece más
 rápido (MiniReto 6).
+
+---
+
+## 8. El reporte que se volvió lento (MiniReto 6)
+
+### Verificación de la función
+`clientesRecurrentes` (en `src/analitica.js`) con los 12 datos del Día 1 devuelve `[ 'C01', 'C02', 'C03' ]`, que son los
+clientes que compraron más de una vez (C01 tres veces, C02 y C03 dos veces).
+
+### Traza con 5 ventas y número de comparaciones
+Clientes de las 5 ventas: `[C01, C02, C01, C03, C02]` (posiciones 0 a 4). El ciclo externo toma la venta `i` y el interno
+la compara con todas las siguientes `j > i`.
+
+| i | j que recorre | Comparaciones de `cliente` | ¿Coinciden? | `recurrentes` después |
+| :---: | :--- | :---: | :--- | :--- |
+| 0 (C01) | 1, 2, 3, 4 | 4 | j=2 (C01) -> agrega C01 | [C01] |
+| 1 (C02) | 2, 3, 4    | 3 | j=4 (C02) -> agrega C02 | [C01, C02] |
+| 2 (C01) | 3, 4       | 2 | ninguna | [C01, C02] |
+| 3 (C03) | 4          | 1 | ninguna | [C01, C02] |
+| 4 (C02) | -          | 0 | - | [C01, C02] |
+| **Total** | | **10** | | |
+
+**Generalización:** con n ventas el número de comparaciones es `(n-1) + (n-2) + ... + 1 = n(n-1)/2`.
+Con n = 5 da 10. Con n = 100.000 da 4.999.950.000 (casi cinco mil millones). `n(n-1)/2 = (n² - n)/2`, y al
+descartar la constante y el término menor queda **O(n²)**.
+
+### Tiempo real (`node src/tiempoRecurrentes.js`)
+Predicción: si n se duplica, el trabajo debe multiplicarse por 4 (porque `(2n)² = 4n²`).
+
+| n | Tiempo (ms) | Veces vs. el anterior |
+| ---: | ---: | :---: |
+| 1.000  | 12,41   | - |
+| 2.000  | 34,92   | x2,81 |
+| 4.000  | 93,82   | x2,69 |
+| 8.000  | 310,87  | x3,31 |
+| 16.000 | 1.700,7 | x5,47 |
+
+**Análisis:** el tiempo crece mucho más rápido que n. Con n pequeños no se ve un x4 limpio porque el motor de Node
+todavía está "calentando" (JIT) y porque a n = 1.000 se mide menos de 20 ms, que es casi ruido. Con los tamaños
+grandes la tendencia ya es de crecimiento cuadrático (x3,3 y x5,5 en lugar de x2, que sería lineal). El valor por encima de
+x4 en la última fila se explica con el costo oculto de `includes` (ver más abajo).
+
+### Estimación para 100.000 y 1.000.000 de ventas
+Con la medición de n = 16.000 (1,70 s) y suponiendo `t = c · n²`:
+`c = 1,70 s / 16.000² = 6,6 · 10⁻⁹ s`.
+
+- n = 100.000: `6,6 · 10⁻⁹ · 100.000² ≈ 66 s` (1,1 min). Como es menor de dos minutos, la ejecuté.
+- **Medición real con n = 100.000: 95,6 s** (26.722 clientes recurrentes). La estimación quedó corta porque `includes`
+  también crece con n, de modo que el exponente real es un poco mayor que 2.
+- n = 1.000.000: partiendo de la medición real de 100.000 (n es 10 veces mayor, el tiempo ~100 veces mayor):
+  `95,6 s · 100 ≈ 9.560 s ≈ 2,7 horas` como mínimo. No se ejecuta.
+
+### Costo oculto: `recurrentes.includes`
+`includes` recorre el arreglo `recurrentes` desde el inicio hasta encontrar el cliente, así que cuesta O(r), con r
+el número de clientes ya guardados. Solo se llama cuando dos ventas son del mismo cliente (el `&&` corta antes si no).
+
+- En los datos generados r llega a ser decenas de miles (26.722 con 100.000 ventas), y cada coincidencia pagó ese recorrido.
+- **Peor caso:** muchos clientes recurrentes (r grande) y, a la vez, muchas coincidencias de otro cliente que quedó
+  al final de la lista. Ahí cada una de las ~n² coincidencias paga O(n) más y el costo total se acerca a **O(n³)**.
+- Con datos típicos el efecto es un factor extra que hace crecer la curva un poco por encima de n², como se vio en la tabla.
+
+### Conclusión para la gerente (sin tecnicismos)
+El reporte se queda pensando porque, para saber si un cliente repitió, el programa compara cada venta con **todas las
+demás** de la lista, como si tuviéramos que revisar una por una todas las facturas del año cada vez que queremos saber
+si un cliente ya había comprado. Con 12 ventas son unas pocas comparaciones, pero con 100.000 ventas son casi cinco mil
+millones, y tardó un minuto y medio. Con un millón serían horas. Cuando las ventas se duplican, el tiempo no se duplica:
+se cuadruplica. La solución es **anotar a cada cliente la primera vez que aparece** para no tener que volver a buscarlo;
+eso se hará en el MiniReto 9.

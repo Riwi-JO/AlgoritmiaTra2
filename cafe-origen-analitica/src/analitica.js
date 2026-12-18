@@ -107,6 +107,22 @@ function ventasDelDia(ventas, fecha) {
     };
 }
 
+// -------------------------------- Clientes recurrentes (MiniReto 6)
+// Clientes que compraron más de una vez. Es la función que escribió un compañero:
+// es correcta, pero compara cada venta con todas las siguientes (ciclos anidados).
+function clientesRecurrentes(ventas) {
+    const recurrentes = [];
+    for (let i = 0; i < ventas.length; i++) {
+        for (let j = i + 1; j < ventas.length; j++) {
+            if (ventas[i].cliente === ventas[j].cliente &&
+                !recurrentes.includes(ventas[i].cliente)) {
+                recurrentes.push(ventas[i].cliente);
+            }
+        }
+    }
+    return recurrentes;
+}
+
 module.exports = {
     valorVenta,
     valorVentas,
@@ -120,5 +136,6 @@ module.exports = {
     ticketPromedio,
     ventasPorCiudad,
     ventasPorCiudadM,
-    ventasDelDia
+    ventasDelDia,
+    clientesRecurrentes
 };
