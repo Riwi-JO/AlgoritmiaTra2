@@ -146,6 +146,43 @@ function totalCiudadUnaPasada(ventas, ciudad) {
     return total;
 }
 
+// -------------------------------- Clientes recurrentes en tiempo lineal (MiniReto 9)
+
+// Versión con dos Set: uno con los clientes ya vistos y otro con los recurrentes.
+// Cada venta se mira UNA sola vez; has() y add() cuestan O(1). Tiempo O(n), memoria O(n).
+function clientesRecurrentesSet(ventas) {
+    const vistos = new Set();
+    const recurrentes = new Set();
+    for (const venta of ventas) {
+        if (vistos.has(venta.cliente)) {
+            recurrentes.add(venta.cliente);
+        } else {
+            vistos.add(venta.cliente);
+        }
+    }
+    return [...recurrentes];
+}
+
+// Map cliente -> número de compras. Se llena en un solo recorrido.
+function comprasPorCliente(ventas) {
+    const compras = new Map();
+    for (const venta of ventas) {
+        compras.set(venta.cliente, (compras.get(venta.cliente) || 0) + 1);
+    }
+    return compras;
+}
+
+// Clientes recurrentes a partir del Map: los que tienen más de una compra.
+function clientesRecurrentesMap(ventas) {
+    const recurrentes = [];
+    for (const [cliente, compras] of comprasPorCliente(ventas)) {
+        if (compras > 1) {
+            recurrentes.push(cliente);
+        }
+    }
+    return recurrentes;
+}
+
 module.exports = {
     valorVenta,
     valorVentas,
@@ -162,5 +199,8 @@ module.exports = {
     ventasDelDia,
     clientesRecurrentes,
     totalCiudadCadena,
-    totalCiudadUnaPasada
+    totalCiudadUnaPasada,
+    clientesRecurrentesSet,
+    comprasPorCliente,
+    clientesRecurrentesMap
 };

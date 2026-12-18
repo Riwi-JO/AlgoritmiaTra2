@@ -446,3 +446,64 @@ Esa revisión todavía no existe, así que esta sección queda vacía a propósi
 | Observación del compañero | Mi respuesta |
 | :--- | :--- |
 | _(pendiente: pedir la revisión de `RENDIMIENTO.md`)_ | _(pendiente)_ |
+
+---
+
+# DÍA 3 - Estrategias de resolución: mapas, conjuntos y técnicas de recorrido
+
+## 11. Clientes recurrentes en tiempo lineal (MiniReto 9)
+
+### Método de resolución aplicado (las seis fases)
+
+1. **Entender.**
+   - *Entrada:* arreglo de ventas, cada una con la propiedad `cliente` (string).
+   - *Salida:* arreglo con los códigos de los clientes que aparecen en **más de una** venta, sin repetirlos.
+   - *Restricciones:* con 100.000 ventas debe responder en menos de 1 segundo (marketplace).
+2. **Ejemplos con casos borde.**
+   | Entrada (clientes) | Salida esperada |
+   | :--- | :--- |
+   | `[]` | `[]` |
+   | `[A]` | `[]` |
+   | `[A, B, C]` (todos distintos) | `[]` |
+   | `[A, A, A]` (uno solo, muchas veces) | `[A]` (una sola vez, sin duplicados) |
+   | `[A, B, A, C, B]` | `[A, B]` |
+   | Datos del Día 1 | `[C01, C02, C03]` |
+3. **Fuerza bruta y su complejidad.** `clientesRecurrentes` compara cada venta con todas las siguientes: n(n-1)/2
+   comparaciones = **O(n²)** (y `includes` añade otro recorrido). Con 100.000 ventas tardó 95,6 s.
+4. **Idea de optimización.** El trabajo repetido es volver a buscar al cliente en todas las ventas. Si se recuerda a
+   quién ya vimos en una estructura con búsqueda en tiempo constante (`Set`/`Map`), cada venta se mira **una sola vez**.
+5. **Implementación.**
+   - `clientesRecurrentesSet(ventas)`: un `Set` de *vistos* y otro de *recurrentes*. Si el cliente ya estaba en vistos
+     pasa a recurrentes; si no, se agrega a vistos.
+   - `comprasPorCliente(ventas)`: un `Map` cliente -> número de compras; `clientesRecurrentesMap` filtra los que tienen
+     más de 1.
+6. **Pruebas.** `node src/medirRecurrentes.js` compara las tres versiones **ordenando** los resultados (el orden puede
+   cambiar: la original y el `Map` devuelven a los clientes en el orden de su **primera** aparición; el `Set`, en el orden de
+   su **segunda** aparición, que es cuando se descubre que repitió).
+
+### Verificación
+| Conjunto de prueba | Resultado |
+| :--- | :--- |
+| Datos del Día 1 | las tres versiones devuelven C01, C02 y C03 (OK) |
+| 5.000 ventas generadas | las tres devuelven los mismos 1.332 clientes (OK) |
+
+### Tiempos (mediana de 5 ejecuciones, ms)
+| n | Original O(n²) | Con `Set` | Con `Map` |
+| ---: | ---: | ---: | ---: |
+| 1.000   | 17,31   | 0,31  | 0,22  |
+| 10.000  | 1.637,52 | 4,21  | 1,72  |
+| 100.000 | no se ejecuta aquí (95.600 en el MiniReto 6) | 32,61 | 26,97 |
+
+- La original pasa de 17 ms a 1.638 ms cuando n se multiplica por 10: **~95 veces más**, el comportamiento cuadrático.
+- `Set` y `Map` pasan de 1.000 a 100.000 (100 veces más datos) con **decenas de veces** más tiempo, no con 10.000 veces más:
+  el crecimiento es aproximadamente **lineal** (las diferencias se deben al JIT y al recolector de basura).
+- Con 100.000 ventas las dos versiones nuevas tardan ~30 ms, muy por debajo del segundo exigido; la original tardó 95,6 s,
+  unas **3.000 veces más**.
+- Nota: la original con 10.000 ventas varía mucho entre ejecuciones (de 0,5 s a 2 s en mis pruebas) por el JIT; por eso
+  ahora uso la mediana de cinco.
+
+### Intercambio entre tiempo y memoria
+La versión nueva gasta **memoria adicional O(n)**: el `Set` de vistos y el de recurrentes (o el `Map`) pueden llegar a tener
+una entrada por cada cliente distinto, hasta n. La original usaba O(r) (solo la lista de recurrentes). Se paga más memoria
+para evitar buscar de nuevo: pasamos de O(n²) tiempo y O(r) espacio a **O(n) tiempo y O(n) espacio**. Para 100.000 ventas son
+unas decenas de miles de claves, una cantidad pequeña frente al ahorro de más de un minuto de cómputo.
