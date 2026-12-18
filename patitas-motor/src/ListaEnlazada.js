@@ -108,6 +108,45 @@ class ListaEnlazada {
         return null;
     }
 
+    // Posición (0, 1, 2...) del primer dato que cumple la condición, o -1 si no existe. O(n).
+    indiceDe(condicion) {
+        let indice = 0;
+        let actual = this.cabeza;
+        while (actual !== null) {
+            if (condicion(actual.dato)) {
+                return indice;
+            }
+            actual = actual.siguiente;
+            indice++;
+        }
+        return -1;
+    }
+
+    // Inserta `dato` para que quede en la posición `indice` (0 = al inicio, tamanio = al final).
+    // Devuelve false si el índice no es válido. Sirve para devolver un dato eliminado a su sitio. O(n).
+    insertarEnPosicion(indice, dato) {
+        if (!Number.isInteger(indice) || indice < 0 || indice > this.tamanio) {
+            return false;
+        }
+        if (indice === 0) {
+            this.agregarAlInicio(dato);
+            return true;
+        }
+        if (indice === this.tamanio) {
+            this.agregarAlFinal(dato);
+            return true;
+        }
+        let anterior = this.cabeza;
+        for (let i = 0; i < indice - 1; i++) {
+            anterior = anterior.siguiente;
+        }
+        const nuevo = new Nodo(dato);
+        nuevo.siguiente = anterior.siguiente;
+        anterior.siguiente = nuevo;
+        this.tamanio++;
+        return true;
+    }
+
     // O(1)
     estaVacia() {
         return this.cabeza === null;

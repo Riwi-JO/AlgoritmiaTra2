@@ -361,3 +361,61 @@ Orden, hora de inicio y espera de cada mascota contra el cálculo manual; los do
 llegar; ninguna consulta general se atiende con una urgencia esperando; se respeta el orden de llegada dentro de cada tipo;
 las atenciones no se solapan; un hueco sin pacientes hace que el reloj salte a la próxima llegada; y `llamarSiguiente()`
 con la sala vacía devuelve `null`.
+
+---
+
+## 7. Deshacer y rehacer: la pila (MiniReto 7)
+
+### Pila (`src/Pila.js`)
+`apilar`, `desapilar`, `verTope`, `estaVacia`, `tamanio` (y `vaciar`), todas **O(1)**. Principio **LIFO**: solo se toca el tope.
+
+**Decisión: la construí con nodos y no con un arreglo.**
+- Con nodos, apilar y desapilar son O(1) en el **peor** caso (solo cambia la referencia `tope`). Un arreglo con `push`/`pop` es O(1)
+  *amortizado*: cada cierto tiempo debe copiarse a un espacio mayor.
+- Reutiliza `Nodo`, igual que `ListaEnlazada` y `Cola`; así las tres estructuras comparten la misma pieza.
+- `vaciar()` es O(1): se suelta el `tope` y la memoria la recoge el recolector de basura (con un arreglo habría que reasignarlo).
+- Perdemos acceso por índice, que una pila no necesita.
+
+```
+apilar(A), apilar(B), apilar(C):      tope → [C]──▶[B]──▶[A | null]
+desapilar() -> C:                      tope → [B]──▶[A | null]
+```
+
+### Editor (`src/Editor.js`)
+Envuelve a `RegistroClinico` con `agregar`, `eliminar`, `deshacer` y `rehacer`, y dos pilas: **deshacer** y **rehacer**.
+Cada acción se guarda como un objeto que dice qué se hizo y cómo revertirlo:
+
+| Acción | Se guarda | Para deshacer | Para rehacer |
+| :--- | :--- | :--- | :--- |
+| `agregar(mascota, atencion)` | `{ tipo: "agregar", mascota, atencion }` | quitar esa atención del historial | volver a agregarla al final |
+| `eliminar(mascota, condicion)` | `{ tipo: "eliminar", mascota, atencion, indice }` | devolver la atención a su posición (`indice`) | volver a eliminarla |
+
+- Al **deshacer**, la acción sale de la pila de deshacer, se revierte y pasa a la pila de rehacer. Al **rehacer** se hace al revés.
+- **Regla:** cualquier acción nueva (`agregar` o `eliminar`) **vacía la pila de rehacer**, como en un editor de texto.
+- Para devolver una atención eliminada al lugar exacto se agregaron a `ListaEnlazada` los métodos `indiceDe(condicion)` e
+  `insertarEnPosicion(indice, dato)` (O(n) cada uno).
+- Deshacer o rehacer con la pila vacía devuelve `false` y no hace nada. Una eliminación que no encuentra nada no guarda acción.
+
+### Traza de la secuencia pedida (tope primero), generada por `node pruebas/pila.js`
+
+| Paso | Acción | Historial | Pila deshacer | Pila rehacer |
+| :---: | :--- | :--- | :--- | :--- |
+| 1 | agregar A | [A] | [agregar A] | [] |
+| 2 | agregar B | [A, B] | [agregar B, agregar A] | [] |
+| 3 | eliminar A | [B] | [eliminar A, agregar B, agregar A] | [] |
+| 4 | deshacer | [A, B] | [agregar B, agregar A] | [eliminar A] |
+| 5 | deshacer | [A] | [agregar A] | [agregar B, eliminar A] |
+| 6 | rehacer | [A, B] | [agregar B, agregar A] | [eliminar A] |
+| 7 | agregar C | [A, B, C] | [agregar C, agregar B, agregar A] | [] |
+| 8 | rehacer | [A, B, C] | [agregar C, agregar B, agregar A] | [] |
+
+Los ocho pasos coinciden con lo esperado:
+- Paso 4: deshacer la eliminación devuelve **A a su posición** (primera), el historial vuelve a ser `[A, B]`.
+- Paso 5: deshacer `agregar B` quita B; la pila de rehacer queda con `agregar B` arriba y `eliminar A` debajo.
+- Paso 6: rehacer vuelve a aplicar `agregar B` (el tope de rehacer), no la eliminación de A.
+- Paso 7: agregar C **vacía** la pila de rehacer (se pierde `eliminar A`).
+- Paso 8: el último rehacer **no hace nada** (devuelve `false`), el historial sigue siendo `[A, B, C]`.
+
+Después de cada paso se verificó con `verificarLista` que `cabeza`, `cola` y `tamanio` de la lista son correctos. También se probó
+deshacer la eliminación de un nodo del medio y de la cola (la cola vuelve a ser C), y deshacer/rehacer con las pilas vacías.
+Total: 29 comprobaciones OK.
