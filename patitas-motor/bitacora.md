@@ -63,3 +63,75 @@ primer nodo, el `while` ve `actual.siguiente === null` y termina. Los otros dos 
 (mientras alguna variable los referencie), pero **ya no son alcanzables desde la lista**: el historial quedó "cortado",
 exactamente lo que le pasa a la directora cuando alguien saca una hoja de la carpeta. Por eso en las siguientes
 operaciones hay que actualizar las referencias con mucho cuidado.
+
+---
+
+## 2. El historial clínico como lista enlazada (MiniReto 2)
+
+### Idea
+Enlazar nodos a mano no es práctico. `ListaEnlazada` (`src/ListaEnlazada.js`) administra la cadena con tres propiedades:
+`cabeza` (primer nodo), `cola` (último nodo) y `tamanio`. **Guardar la cola** es lo que permite agregar al final
+sin recorrer la lista.
+
+### Dibujos previos: qué referencias cambian (se dibujaron antes de programar)
+
+**Agregar al FINAL**
+
+```
+Caso 1: lista VACÍA                   Antes:   cabeza → null    cola → null
+                                      Después: cabeza ─┐
+                                                       ▼
+                                                     [ A | null ]
+                                                       ▲
+                                               cola ───┘          cabeza y cola apuntan al MISMO nodo
+
+Caso 2: lista con UN nodo             Antes:   cabeza,cola → [ A | null ]
+                                      1) cola.siguiente = nuevo    A ──▶ B
+                                      2) cola = nuevo
+                                      Después: cabeza → [ A | ─]──▶ [ B | null ] ← cola
+
+Caso 3: lista con VARIOS nodos        Antes:   cabeza → [A]──▶[B]──▶[C | null] ← cola
+                                      1) cola.siguiente = nuevo    C ──▶ D
+                                      2) cola = nuevo
+                                      Después: cabeza → [A]──▶[B]──▶[C]──▶[D | null] ← cola
+                                      (solo cambian cola.siguiente y cola: no se recorre nada)
+```
+
+**Agregar al INICIO**
+
+```
+Caso 4: lista VACÍA                   Igual que agregar al final: cabeza = cola = nuevo
+
+Caso 5: lista con UN nodo             Antes:   cabeza,cola → [ A | null ]
+                                      1) nuevo.siguiente = cabeza    B ──▶ A
+                                      2) cabeza = nuevo
+                                      Después: cabeza → [ B | ─]──▶ [ A | null ] ← cola  (la cola NO cambia)
+
+Caso 6: lista con VARIOS nodos        Antes:   cabeza → [B]──▶[C]──▶[D | null] ← cola
+                                      1) nuevo.siguiente = cabeza    A ──▶ B
+                                      2) cabeza = nuevo
+                                      Después: cabeza → [A]──▶[B]──▶[C]──▶[D | null] ← cola
+```
+
+**Regla que sale de los dibujos:** al agregar al final solo se toca la cola; al agregar al inicio solo se toca la cabeza.
+La *otra* referencia solo cambia cuando la lista estaba vacía, porque el nodo nuevo es a la vez primero y último.
+
+### Complejidad de cada método
+
+| Método | Complejidad | Por qué |
+| :--- | :---: | :--- |
+| `agregarAlFinal(dato)` | **O(1)** | Dos asignaciones usando `cola`; sin ciclos. |
+| `agregarAlInicio(dato)` | **O(1)** | Dos asignaciones usando `cabeza`; sin ciclos. |
+| `recorrer(callback)` | O(n) | Visita cada nodo una vez. |
+| `aArreglo()` | O(n) | Recorre y hace `push` de cada dato. |
+| `estaVacia()` | O(1) | Compara `cabeza` con `null`. |
+| `obtenerTamanio()` | O(1) | Lee la propiedad `tamanio`, que se mantiene al insertar. |
+
+### Pruebas (`node pruebas/lista.js`)
+Se prueban los seis casos del dibujo y, **después de cada operación**, `verificarLista` (en `pruebas/ayudas.js`) comprueba:
+1. `aArreglo()` devuelve los datos en el orden correcto.
+2. `tamanio` coincide con la cantidad real de nodos (se cuentan caminando por la cadena).
+3. `cabeza` es el primer dato.
+4. `cola` es de verdad el último nodo (`cola.siguiente === null` y es el nodo al que se llega caminando).
+
+Además, con un solo elemento `cabeza === cola` (el mismo nodo). Resultado: las 15 comprobaciones dan OK.
